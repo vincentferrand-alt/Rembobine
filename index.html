@@ -82,6 +82,16 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .err .btn{margin-top:8px;min-height:40px}
 .pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pts .btn{flex-direction:column;gap:0;min-height:64px}.pts small{font-weight:500;font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.tog{display:inline-flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:700;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--red);margin:0}
+.tog small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.tog.on{border-color:var(--yel)}
+.cnt{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;background:var(--yel);color:#1a1210;border-radius:99px;padding:4px 12px}
+.cnt.out{background:var(--line);color:var(--mute)}
+.install{display:none;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:14px;align-items:center;gap:10px;flex-wrap:wrap}
+.install.on{display:flex}.install p{margin:0;flex:1 1 200px}
+.install .btn{min-height:40px;border-color:var(--bg)}
 </style>
 </head>
 <body>
@@ -107,6 +117,8 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
     <label class="pl" id="p0"><span style="flex:1"><input id="n0" maxlength="16" aria-label="Nom du joueur 1"><small>points</small></span><b id="s0">0</b></label>
     <label class="pl" id="p1"><span style="flex:1"><input id="n1" maxlength="16" aria-label="Nom du joueur 2"><small>points</small></span><b id="s1">0</b></label>
   </div>
+  <div class="install" id="install"><p id="installTxt"></p><button class="btn yel" id="installBtn" hidden>Installer</button><button class="btn" id="installNo" aria-label="Masquer">✕</button></div>
+  <div class="opts"><label class="tog" id="defiBox"><input type="checkbox" id="defi"><span>Défi chrono<small>3 écoutes max du modèle, +1 point bonus si c'est réussi</small></span></label></div>
   <ol class="steps" id="steps"><li>1 · Phrase</li><li>2 · À l'envers</li><li>3 · Imitation</li><li>4 · Révélation</li></ol>
   <section class="card" id="stage" aria-live="polite"></section>
   <p class="note">Astuce : enregistre des phrases courtes (3 à 6 mots), dans un endroit calme. Le joueur qui imite peut ralentir le modèle. Sur iPhone, monte le volume et vérifie que le mode silencieux ne coupe pas le son. <button class="btn" id="reset" style="min-height:36px;padding:0 10px;font-size:13px;margin-left:4px">Remettre les scores à zéro</button></p>
@@ -118,9 +130,9 @@ button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IDEAS=["Les chaussettes de l'archiduchesse","Il pleut des cordes ce soir","Mon chat parle couramment anglais","Passe-moi le sel s'il te plaît","Joyeux anniversaire mamie","Un croissant au beurre bien chaud","Je suis le roi du monde","Abracadabra, disparais !","La tortue a gagné la course","On va à la plage demain","Le dragon mange des spaghettis","Range ta chambre tout de suite","Trois petits chats dans un panier","Bonjour, je m'appelle Robert","J'ai perdu mes clés encore une fois","Le pingouin fait du ski"];
-const S={names:['Joueur 1','Joueur 2'],scores:[0,0],turn:0,step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false};
-try{const d=JSON.parse(localStorage.getItem('rembobine')||'{}');if(d.names)S.names=d.names;if(d.scores)S.scores=d.scores;if(d.turn!=null)S.turn=d.turn}catch(e){}
-const save=()=>{try{localStorage.setItem('rembobine',JSON.stringify({names:S.names,scores:S.scores,turn:S.turn}))}catch(e){}};
+const S={names:['Joueur 1','Joueur 2'],scores:[0,0],turn:0,step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false,defi:false,listens:0};
+try{const d=JSON.parse(localStorage.getItem('rembobine')||'{}');if(d.names)S.names=d.names;if(d.scores)S.scores=d.scores;if(d.turn!=null)S.turn=d.turn;if(d.defi)S.defi=true}catch(e){}
+const save=()=>{try{localStorage.setItem('rembobine',JSON.stringify({names:S.names,scores:S.scores,turn:S.turn,defi:S.defi}))}catch(e){}};
 
 // Tous les navigateurs iOS (Safari, Chrome, Firefox) utilisent WebKit.
 const UA=navigator.userAgent;
@@ -241,13 +253,21 @@ async function record(btn,done){
 // Si on quitte l'appli pendant un enregistrement, on l'arrête proprement.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&rec.state!=='inactive')rec.stop();stop()}});
 
+const MAXL=3,left=()=>MAXL-S.listens,outOf=()=>S.defi&&S.listens>=MAXL;
+const cntH=()=>S.defi?`<span class="cnt${outOf()?' out':''}" id="cnt">${outOf()?'Plus d\'écoute':`Écoutes : ${S.listens}/${MAXL}`}</span>`:'';
+function playModel(cvId){
+  if(outOf())return;
+  if(S.defi){S.listens++;const c=$('cnt');if(c){c.textContent=outOf()?"Plus d'écoute":`Écoutes : ${S.listens}/${MAXL}`;c.classList.toggle('out',outOf())}
+    if(outOf())['pr2','pr3'].forEach(id=>{const b=$(id);if(b)b.disabled=true})}
+  play(S.origR,true,$(cvId),S.rate);
+}
 const A=()=>S.names[S.turn],B=()=>S.names[1-S.turn];
 const wave=(id,label)=>`<div class="wave"><span>${label}</span><canvas id="${id}"></canvas></div>`;
 const meterH=`<div class="meter" id="meter" aria-hidden="true"><i></i></div>`;
 const rates=()=>`<div class="seg" role="group" aria-label="Vitesse">${[[1,'Normal'],[.8,'Lent'],[.6,'Très lent']].map(([v,l])=>`<button data-r="${v}" class="${S.rate==v?'on':''}">${l}</button>`).join('')}</div>`;
 
 function render(){
-  stop();
+  stop();if($('defi'))syncDefi();
   $('n0').value=S.names[0];$('n1').value=S.names[1];$('s0').textContent=S.scores[0];$('s1').textContent=S.scores[1];
   $('p0').classList.toggle('on',S.turn===1);$('p1').classList.toggle('on',S.turn===0);
   [...$('steps').children].forEach((li,i)=>li.className=i===S.step?'on':i<S.step?'done':'');
@@ -261,13 +281,13 @@ function render(){
     :`<div class="row" style="display:block"><button class="btn rec big" id="rec1">● Enregistrer ma phrase</button>${meterH}</div>`}`;
   }else if(S.step===1){
     h=`<h2>À <span class="who">${esc(B())}</span> d'écouter</h2>
-    <p class="lead">Voici la phrase de ${esc(A())}, à l'envers. Écoute autant de fois que tu veux et retiens les sons, pas le sens.</p>
-    ${wave('w2','À l\'envers')}<div class="row"><button class="btn main" id="pr2">◀ Écouter à l'envers</button>${rates()}</div>
+    <p class="lead">Voici la phrase de ${esc(A())}, à l'envers. ${S.defi?`Défi chrono : tu n'as que ${MAXL} écoutes en tout (ici et pendant l'imitation). Retiens les sons, pas le sens.`:'Écoute autant de fois que tu veux et retiens les sons, pas le sens.'}</p>
+    ${wave('w2','À l\'envers')}<div class="row"><button class="btn main" id="pr2"${outOf()?' disabled':''}>◀ Écouter à l'envers</button>${rates()}${cntH()}</div>
     <button class="btn yel big" id="next2">Je suis prêt·e à imiter →</button>`;
   }else if(S.step===2){
     h=`<h2><span class="who">${esc(B())}</span>, imite ce charabia</h2>
     <p class="lead">Reproduis les sons à l'envers le plus fidèlement possible, avec le même rythme.</p>
-    ${wave('w3','Le modèle')}<div class="row"><button class="btn" id="pr3">◀ Réécouter le modèle</button>${rates()}</div>
+    ${wave('w3','Le modèle')}<div class="row"><button class="btn" id="pr3"${outOf()?' disabled':''}>◀ Réécouter le modèle</button>${rates()}${cntH()}</div>
     ${S.imit?wave('w4','Ton imitation')+`<div class="row"><button class="btn" id="pl4">▶ Écouter mon imitation</button><button class="btn" id="re4">Recommencer</button></div>
     <button class="btn main big" id="next3">Remettre à l'endroit →</button>`
     :`<button class="btn rec big" id="rec4">● Enregistrer mon imitation</button>${meterH}`}`;
@@ -279,7 +299,8 @@ function render(){
     ${S.shown?`<div class="reveal">${S.phrase?esc(S.phrase):'(phrase non écrite)'}</div>
       <div class="row"><button class="btn" id="pl6">▶ Phrase originale</button><button class="btn" id="cmp">Comparer les deux</button></div>
       <p class="lead" style="margin-bottom:8px">${esc(A())} juge : combien de points pour ${esc(B())} ?</p>
-      <div class="pts"><button class="btn yel" data-p="3">Parfait<small>+3</small></button><button class="btn" data-p="1">Presque<small>+1</small></button><button class="btn" data-p="0">Raté<small>0</small></button></div>`
+      ${S.defi?`<p class="lead" style="margin:0 0 8px">Défi chrono réussi en ${S.listens} écoute${S.listens>1?'s':''} : +1 bonus si ce n'est pas raté.</p>`:''}
+      <div class="pts"><button class="btn yel" data-p="3">Parfait<small>+${3+(S.defi?1:0)}</small></button><button class="btn" data-p="1">Presque<small>+${1+(S.defi?1:0)}</small></button><button class="btn" data-p="0">Raté<small>0</small></button></div>`
     :`<div class="row"><button class="btn yel big" id="show">Révéler la phrase de ${esc(A())}</button></div>`}`;
   }
   if(S.err)h+=`<div class="err">${esc(S.err)}${S.fileOk&&(S.step===0||S.step===2)?`<br><button class="btn" id="usefile">🎙 Utiliser l'enregistreur du téléphone</button>`:''}</div>`;
@@ -298,8 +319,8 @@ function render(){
   on('re1',()=>{S.orig=S.origR=null;render()});
   on('pl1',()=>play(S.orig,false,cv('w1')));on('pr1',()=>play(S.origR,true,cv('w1')));
   on('next1',()=>{S.step=1;S.err='';render()});
-  on('pr2',()=>play(S.origR,true,cv('w2'),S.rate));on('next2',()=>{S.step=2;render()});
-  on('pr3',()=>play(S.origR,true,cv('w3'),S.rate));
+  on('pr2',()=>playModel('w2'));on('next2',()=>{S.step=2;render()});
+  on('pr3',()=>playModel('w3'));
   on('rec4',e=>record(e.currentTarget,gotImit));
   on('pl4',()=>play(S.imit,false,cv('w4')));on('re4',()=>{S.imit=S.imitR=null;render()});
   on('next3',()=>{S.step=3;S.err='';render()});
@@ -308,13 +329,32 @@ function render(){
   on('pl6',()=>play(S.orig,false,cv('w5')));
   on('cmp',()=>{play(S.orig,false,null);const d=S.orig.duration;setTimeout(()=>{if(S.step===3)play(S.imitR,true,cv('w5'))},d*1000+500)});
   st.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
-    S.scores[1-S.turn]+= +b.dataset.p;S.turn=1-S.turn;
-    Object.assign(S,{step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false});save();render();
+    let pts=+b.dataset.p;if(S.defi&&pts>0)pts+=1;
+    S.scores[1-S.turn]+=pts;S.turn=1-S.turn;
+    Object.assign(S,{step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false,listens:0});save();render();
   });
 }
 ['n0','n1'].forEach((id,i)=>$(id).addEventListener('input',e=>{S.names[i]=e.target.value.trim()||`Joueur ${i+1}`;save()}));
 ['n0','n1'].forEach(id=>$(id).addEventListener('change',()=>render()));
 $('reset').onclick=()=>{S.scores=[0,0];save();render()};
+// Défi chrono : modifiable seulement avant l'écoute du modèle
+const syncDefi=()=>{$('defi').checked=S.defi;$('defi').disabled=S.step>1;$('defiBox').classList.toggle('on',S.defi)};
+$('defi').onchange=e=>{S.defi=e.target.checked;save();render()};
+
+// Installation sur l'écran d'accueil
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferred=null;const inst=$('install');
+const hideInst=()=>{inst.classList.remove('on');try{localStorage.setItem('rembobine-install','non')}catch(e){}};
+const dismissed=()=>{try{return localStorage.getItem('rembobine-install')==='non'}catch(e){return false}};
+$('installNo').onclick=hideInst;
+if(!standalone&&!dismissed()){
+  if(IOS){$('installTxt').innerHTML="Pour jouer en plein écran : touche <b>Partager</b> <span aria-hidden=\"true\">⎋</span> puis <b>« Sur l'écran d'accueil »</b>.";inst.classList.add('on')}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installTxt').textContent="Installe Rembobine sur ton écran d'accueil pour jouer en plein écran, même hors ligne.";$('installBtn').hidden=false;inst.classList.add('on')});
+}
+$('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;inst.classList.remove('on')};
+window.addEventListener('appinstalled',()=>inst.classList.remove('on'));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.addEventListener('resize',()=>{if(src)return;[['w1',S.orig],['w2',S.origR],['w3',S.origR],['w4',S.imit],['w5',S.imitR]].forEach(([id,b])=>{if(b&&$(id))draw($(id),b,-1)})});
 render();
 }
