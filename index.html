@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rembobine</title>
+<meta name="description" content="Jeu de voix inversée à deux joueurs : l'un enregistre une phrase, l'autre l'écoute à l'envers, l'imite, puis découvre son imitation remise à l'endroit.">
+<meta name="theme-color" content="#e3412b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rembobine">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jeu de soirée, joueur, direct, en français familier
+   IDEA: une cassette qu'on rembobine — l'étiquette, les bobines, le compteur
+   PICTURE: la cassette en tête, ses bobines tournent dans un sens ou dans l'autre
+   COLOUR and TYPE: rouge tomate d'étiquette, encre noire, jaune vif en accent ; Rubik 800/500
+   LAYOUT: une colonne de jeu, étapes numérotées, gros boutons au pouce */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#160f0e);--ink:light-dark(#1a1210,#f6ece6);--mute:light-dark(#6b5a54,#b8a59c);--red:#e3412b;--redd:light-dark(#c2311d,#ff6a52);--yel:#ffd23f;--card:light-dark(#fff,#221816);--line:light-dark(#ecdfd6,#3a2a26);--tape:light-dark(#2a1d1a,#0b0706)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fbf7f2;--ink:#1a1210;--mute:#6b5a54;--redd:#c2311d;--card:#fff;--line:#ecdfd6;--tape:#2a1d1a}
+ @media (prefers-color-scheme:dark){:root{--bg:#160f0e;--ink:#f6ece6;--mute:#b8a59c;--redd:#ff6a52;--card:#221816;--line:#3a2a26;--tape:#0b0706}}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}.btn.yel{background:var(--yel);border-color:var(--yel);color:#1a1210}
+.btn:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px) 26px}
+.top .in{max-width:760px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px;align-items:center}
+.top h1{font-size:clamp(36px,7vw,52px)}
+.top p{margin:8px 0 0;opacity:.92;max-width:34ch}
+.cas{width:100%;height:auto;display:block}
+.reel{transform-box:fill-box;transform-origin:center}
+.spin .reel{animation:sp 1.2s linear infinite}.spin.rev .reel{animation-direction:reverse}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:600px){.top .in{grid-template-columns:1fr}.cas{max-width:300px}}
+
+.wrap{max-width:760px;margin:auto;padding:20px max(4vw,14px) calc(40px + env(safe-area-inset-bottom))}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
+.pl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.pl.on{border-color:var(--red)}
+.pl input{flex:1;border:0;background:transparent;color:var(--ink);font-size:16px;font-weight:700;padding:6px 0;width:100%}
+.pl b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.pl small{display:block;color:var(--mute);font-size:13px}
+.steps{display:flex;gap:6px;margin:0 0 12px;padding:0;list-style:none;flex-wrap:wrap}
+.steps li{font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--line);color:var(--mute)}
+.steps li.on{background:var(--ink);color:var(--bg)}.steps li.done{background:var(--yel);color:#1a1210}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:20px;padding:clamp(16px,3vw,26px);box-shadow:6px 6px 0 var(--ink)}
+.card h2{font-size:clamp(24px,4vw,32px)}
+.who{color:var(--redd);font-weight:800}
+.lead{color:var(--mute);margin:8px 0 16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.wave{position:relative;height:96px;background:var(--tape);border-radius:12px;margin:12px 0;overflow:hidden}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%}
+.wave span{position:absolute;left:12px;top:8px;font-size:13px;color:#ffd23f;font-weight:700}
+.big{min-height:64px;font-size:19px;width:100%}
+.rec{background:var(--red);border-color:var(--red);color:#fff}
+.rec.live{background:#1a1210;border-color:#1a1210;animation:pu 1s ease-in-out infinite}
+@keyframes pu{50%{box-shadow:0 0 0 8px rgba(227,65,43,.35)}}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px;display:none}
+.meter.on{display:block}
+.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .08s linear}
+.fld{display:flex;gap:8px;flex-wrap:wrap}
+.fld input{flex:1 1 220px;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);font-size:16px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.reveal{font-size:clamp(22px,4vw,30px);font-weight:800;background:var(--yel);color:#1a1210;border-radius:14px;padding:14px 16px;margin:12px 0}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+.err{background:#fde8e4;color:#1a1210;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+.err .btn{margin-top:8px;min-height:40px}
+.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pts .btn{flex-direction:column;gap:0;min-height:64px}.pts small{font-weight:500;font-size:13px}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="in">
+  <div><h1>Rembobine</h1><p>Dis une phrase, fais-la écouter à l'envers, et regarde l'autre essayer de la retrouver.</p></div>
+  <svg class="cas" id="cas" viewBox="0 0 300 190" aria-hidden="true">
+    <rect x="4" y="8" width="292" height="176" rx="14" fill="#1a1210"/>
+    <rect x="18" y="20" width="264" height="112" rx="8" fill="#fbf7f2"/>
+    <rect x="18" y="20" width="264" height="26" rx="8" fill="#ffd23f"/>
+    <text x="30" y="38" font-family="Rubik, sans-serif" font-weight="800" font-size="14" fill="#1a1210">FACE A · À L'ENVERS</text>
+    <rect x="62" y="62" width="176" height="56" rx="28" fill="#2a1d1a"/>
+    <rect x="120" y="76" width="60" height="28" rx="4" fill="#5a3b32"/>
+    <g class="reel"><circle cx="92" cy="90" r="20" fill="#fbf7f2"/><circle cx="92" cy="90" r="8" fill="#2a1d1a"/><g fill="#2a1d1a"><rect x="89" y="72" width="6" height="8"/><rect x="89" y="100" width="6" height="8"/><rect x="74" y="87" width="8" height="6"/><rect x="102" y="87" width="8" height="6"/></g></g>
+    <g class="reel"><circle cx="208" cy="90" r="20" fill="#fbf7f2"/><circle cx="208" cy="90" r="8" fill="#2a1d1a"/><g fill="#2a1d1a"><rect x="205" y="72" width="6" height="8"/><rect x="205" y="100" width="6" height="8"/><rect x="190" y="87" width="8" height="6"/><rect x="218" y="87" width="8" height="6"/></g></g>
+    <path d="M60 184 L80 146 H220 L240 184 Z" fill="#2a1d1a"/>
+    <circle cx="110" cy="166" r="6" fill="#4a332d"/><circle cx="190" cy="166" r="6" fill="#4a332d"/>
+  </svg>
+</div></header>
+
+<main class="wrap">
+  <div class="score">
+    <label class="pl" id="p0"><span style="flex:1"><input id="n0" maxlength="16" aria-label="Nom du joueur 1"><small>points</small></span><b id="s0">0</b></label>
+    <label class="pl" id="p1"><span style="flex:1"><input id="n1" maxlength="16" aria-label="Nom du joueur 2"><small>points</small></span><b id="s1">0</b></label>
+  </div>
+  <ol class="steps" id="steps"><li>1 · Phrase</li><li>2 · À l'envers</li><li>3 · Imitation</li><li>4 · Révélation</li></ol>
+  <section class="card" id="stage" aria-live="polite"></section>
+  <p class="note">Astuce : enregistre des phrases courtes (3 à 6 mots), dans un endroit calme. Le joueur qui imite peut ralentir le modèle. Sur iPhone, monte le volume et vérifie que le mode silencieux ne coupe pas le son. <button class="btn" id="reset" style="min-height:36px;padding:0 10px;font-size:13px;margin-left:4px">Remettre les scores à zéro</button></p>
+  <input type="file" id="file" accept="audio/*,video/*" capture="user" hidden>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IDEAS=["Les chaussettes de l'archiduchesse","Il pleut des cordes ce soir","Mon chat parle couramment anglais","Passe-moi le sel s'il te plaît","Joyeux anniversaire mamie","Un croissant au beurre bien chaud","Je suis le roi du monde","Abracadabra, disparais !","La tortue a gagné la course","On va à la plage demain","Le dragon mange des spaghettis","Range ta chambre tout de suite","Trois petits chats dans un panier","Bonjour, je m'appelle Robert","J'ai perdu mes clés encore une fois","Le pingouin fait du ski"];
+const S={names:['Joueur 1','Joueur 2'],scores:[0,0],turn:0,step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false};
+try{const d=JSON.parse(localStorage.getItem('rembobine')||'{}');if(d.names)S.names=d.names;if(d.scores)S.scores=d.scores;if(d.turn!=null)S.turn=d.turn}catch(e){}
+const save=()=>{try{localStorage.setItem('rembobine',JSON.stringify({names:S.names,scores:S.scores,turn:S.turn}))}catch(e){}};
+
+// Tous les navigateurs iOS (Safari, Chrome, Firefox) utilisent WebKit.
+const UA=navigator.userAgent;
+const IS_WEBKIT=/AppleWebKit/.test(UA)&&!/Chrome|Chromium|Android|Edg\//.test(UA);
+// Sur iOS 17+ : le son sort même si l'interrupteur silencieux est activé.
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+session('playback');
+
+let ctx=null,src=null,raf=0;
+const ac=()=>{
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  return ctx;
+};
+// Débloque l'audio iOS au premier toucher (son silencieux dans le geste utilisateur).
+const unlock=()=>{ac();try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
+  document.removeEventListener('touchend',unlock,true);document.removeEventListener('click',unlock,true)};
+document.addEventListener('touchend',unlock,true);document.addEventListener('click',unlock,true);
+
+// decodeAudioData : forme promesse (récente) et forme à rappels (anciens Safari).
+const decode=ab=>new Promise((ok,ko)=>{let p;try{p=ac().decodeAudioData(ab,ok,ko)}catch(e){ko(e);return}if(p&&p.then)p.then(ok,ko)});
+
+function mono(buf){
+  const n=buf.length,o=new Float32Array(n);
+  for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)o[i]+=d[i]/buf.numberOfChannels}
+  // coupe le silence au début et à la fin, puis normalise
+  let a=0,b=n-1,pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(o[i]));
+  const t=pk*0.06+0.002;while(a<n&&Math.abs(o[a])<t)a++;while(b>a&&Math.abs(o[b])<t)b--;
+  const pad=Math.floor(buf.sampleRate*0.12);a=Math.max(0,a-pad);b=Math.min(n-1,b+pad);
+  const len=Math.max(1,b-a+1),r=ctx.createBuffer(1,len,buf.sampleRate),rd=r.getChannelData(0),g=pk>0.02?0.9/pk:1;
+  for(let i=0;i<len;i++)rd[i]=o[a+i]*g;
+  // fondu de 10 ms aux bords pour éviter les « clics »
+  const f=Math.min(len>>1,Math.floor(buf.sampleRate*0.01));for(let i=0;i<f;i++){rd[i]*=i/f;rd[len-1-i]*=i/f}
+  return r;
+}
+function rev(buf){const r=ctx.createBuffer(1,buf.length,buf.sampleRate),s=buf.getChannelData(0),d=r.getChannelData(0),n=s.length;for(let i=0;i<n;i++)d[i]=s[n-1-i];return r}
+
+function stop(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}cancelAnimationFrame(raf);$('cas').classList.remove('spin','rev')}
+function play(buf,reversed,cv,rate=1){
+  ac();stop();if(!buf)return;src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=rate;src.connect(ctx.destination);
+  const t0=ctx.currentTime,dur=buf.duration/rate,cas=$('cas');cas.classList.add('spin');cas.classList.toggle('rev',reversed);
+  const me=src;src.onended=()=>{if(src!==me)return;src=null;cas.classList.remove('spin','rev');cancelAnimationFrame(raf);if(cv)draw(cv,buf,-1)};
+  src.start(0);
+  if(cv){const tick=()=>{draw(cv,buf,(ctx.currentTime-t0)/dur);if(src===me)raf=requestAnimationFrame(tick)};tick()}
+}
+function draw(cv,buf,p){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const d=buf.getChannelData(0),bars=Math.floor(W/4),step=Math.max(1,Math.floor(d.length/bars));
+  for(let i=0;i<bars;i++){let m=0;for(let j=i*step,e=Math.min(d.length,j+step);j<e;j+=4)m=Math.max(m,Math.abs(d[j]));
+    const h=Math.max(2,m*(H-30)),x=i*4;g.fillStyle=(p>=0&&i/bars<=p)?'#ffd23f':'#e3412b';g.fillRect(x,(H+14-h)/2,3,h)}
+}
+
+// ---------- Enregistrement micro direct ----------
+// iOS/Safari enregistre en MP4/AAC, Android/Chrome en WebM/Opus : on choisit le format que le navigateur sait aussi relire.
+function pickType(){
+  if(!window.MediaRecorder||typeof MediaRecorder.isTypeSupported!=='function')return '';
+  const order=IS_WEBKIT?['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/aac','audio/webm;codecs=opus','audio/webm']
+                       :['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus','audio/mp4'];
+  for(const t of order){try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}}
+  return '';
+}
+const canRecord=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder&&window.isSecureContext!==false);
+
+let rec=null,busy=false,pending=null;
+function useFile(done){
+  const f=$('file');f.value='';
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;
+    try{const b=await decode(await file.arrayBuffer());S.err='';S.fileOk=false;done(mono(b))}
+    catch(err){S.err="Impossible de lire ce fichier. Essaie un mémo vocal ou une courte vidéo.";render()}};
+  f.click();
+}
+async function record(btn,done){
+  ac();stop();
+  if(rec){if(rec.state!=='inactive')rec.stop();return}
+  if(busy)return;
+  S.err='';S.fileOk=false;pending=done;
+  const errBox=$('stage').querySelector('.err');if(errBox)errBox.remove();
+  if(!canRecord()){S.err="Ce navigateur ne permet pas d'enregistrer directement. Utilise l'enregistreur du téléphone à la place.";S.fileOk=true;render();return}
+  busy=true;session('play-and-record');
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  }catch(e){
+    busy=false;session('playback');
+    S.err=(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))
+      ?(IS_WEBKIT?"Le micro est bloqué. Sur iPhone : Réglages › Safari › Microphone › Autoriser (ou touche « aA » dans la barre d'adresse › Réglages du site web). Puis réessaie."
+                 :"Le micro est bloqué. Touche le cadenas à côté de l'adresse › Autorisations › Micro › Autoriser. Puis réessaie.")
+      :(e&&e.name==='NotFoundError'?"Aucun micro trouvé sur cet appareil.":"Le micro n'a pas pu démarrer. Réessaie.");
+    S.fileOk=true;render();return;
+  }
+  const type=pickType();let r;
+  try{r=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){r=new MediaRecorder(stream)}
+  rec=r;busy=false;
+  const chunks=[];
+  // VU-mètre pendant l'enregistrement
+  let mraf=0,an=null,ms=null;const meter=$('meter'),bar=meter&&meter.firstElementChild;
+  try{ms=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=512;ms.connect(an);
+    const buf=new Uint8Array(an.fftSize);if(meter)meter.classList.add('on');
+    const loop=()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));if(bar)bar.style.width=Math.min(100,m/128*180)+'%';mraf=requestAnimationFrame(loop)};loop()}catch(e){}
+  r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  r.onstop=async()=>{
+    clearInterval(iv);cancelAnimationFrame(mraf);try{ms&&ms.disconnect()}catch(e){}
+    stream.getTracks().forEach(t=>t.stop());rec=null;session('playback');
+    btn.classList.remove('live');btn.textContent='Traitement…';btn.disabled=true;
+    const blob=new Blob(chunks,{type:r.mimeType||type||chunks[0]&&chunks[0].type||''});
+    try{
+      if(!blob.size)throw new Error('vide');
+      const b=await decode(await blob.arrayBuffer());
+      if(b.duration<0.25)throw new Error('court');
+      done(mono(b));
+    }catch(err){S.err=err&&err.message==='court'?"C'était un peu court : garde le bouton actif le temps de dire ta phrase.":"L'enregistrement n'a pas pu être lu, réessaie.";S.fileOk=err&&err.message!=='court';render()}
+  };
+  r.start();
+  btn.classList.add('live');let s=0;btn.textContent='■ Stop (0 s)';
+  const iv=setInterval(()=>{s++;if(rec===r)btn.textContent=`■ Stop (${s} s)`;if(s>=15&&r.state!=='inactive')r.stop()},1000);
+}
+// Si on quitte l'appli pendant un enregistrement, on l'arrête proprement.
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&rec.state!=='inactive')rec.stop();stop()}});
+
+const A=()=>S.names[S.turn],B=()=>S.names[1-S.turn];
+const wave=(id,label)=>`<div class="wave"><span>${label}</span><canvas id="${id}"></canvas></div>`;
+const meterH=`<div class="meter" id="meter" aria-hidden="true"><i></i></div>`;
+const rates=()=>`<div class="seg" role="group" aria-label="Vitesse">${[[1,'Normal'],[.8,'Lent'],[.6,'Très lent']].map(([v,l])=>`<button data-r="${v}" class="${S.rate==v?'on':''}">${l}</button>`).join('')}</div>`;
+
+function render(){
+  stop();
+  $('n0').value=S.names[0];$('n1').value=S.names[1];$('s0').textContent=S.scores[0];$('s1').textContent=S.scores[1];
+  $('p0').classList.toggle('on',S.turn===1);$('p1').classList.toggle('on',S.turn===0);
+  [...$('steps').children].forEach((li,i)=>li.className=i===S.step?'on':i<S.step?'done':'');
+  const st=$('stage');let h='';
+  if(S.step===0){
+    h=`<h2>À <span class="who">${esc(A())}</span> d'enregistrer</h2>
+    <p class="lead">${esc(B())} ne doit pas entendre ! Écris ta phrase (pour la révélation) puis enregistre-la.</p>
+    <div class="fld"><input id="ph" placeholder="Ta phrase secrète" value="${esc(S.phrase)}" maxlength="80" autocomplete="off"><button class="btn" id="idea">Une idée</button></div>
+    ${S.orig?wave('w1','Ta phrase')+`<div class="row"><button class="btn" id="pl1">▶ Réécouter</button><button class="btn" id="pr1">◀ L'écouter à l'envers</button><button class="btn" id="re1">Recommencer</button></div>
+    <button class="btn main big" id="next1">C'est bon, passe le téléphone à ${esc(B())} →</button>`
+    :`<div class="row" style="display:block"><button class="btn rec big" id="rec1">● Enregistrer ma phrase</button>${meterH}</div>`}`;
+  }else if(S.step===1){
+    h=`<h2>À <span class="who">${esc(B())}</span> d'écouter</h2>
+    <p class="lead">Voici la phrase de ${esc(A())}, à l'envers. Écoute autant de fois que tu veux et retiens les sons, pas le sens.</p>
+    ${wave('w2','À l\'envers')}<div class="row"><button class="btn main" id="pr2">◀ Écouter à l'envers</button>${rates()}</div>
+    <button class="btn yel big" id="next2">Je suis prêt·e à imiter →</button>`;
+  }else if(S.step===2){
+    h=`<h2><span class="who">${esc(B())}</span>, imite ce charabia</h2>
+    <p class="lead">Reproduis les sons à l'envers le plus fidèlement possible, avec le même rythme.</p>
+    ${wave('w3','Le modèle')}<div class="row"><button class="btn" id="pr3">◀ Réécouter le modèle</button>${rates()}</div>
+    ${S.imit?wave('w4','Ton imitation')+`<div class="row"><button class="btn" id="pl4">▶ Écouter mon imitation</button><button class="btn" id="re4">Recommencer</button></div>
+    <button class="btn main big" id="next3">Remettre à l'endroit →</button>`
+    :`<button class="btn rec big" id="rec4">● Enregistrer mon imitation</button>${meterH}`}`;
+  }else{
+    h=`<h2>Moment de vérité</h2>
+    <p class="lead">${esc(B())}, écoute ton imitation remise à l'endroit. Qu'est-ce que tu entends ?</p>
+    ${wave('w5','Ton imitation, à l\'endroit')}<button class="btn main big" id="pr5">▶ Écouter le résultat</button>
+    <div class="fld" style="margin-top:12px"><input id="gs" placeholder="J'entends…" value="${esc(S.guess)}" maxlength="80" autocomplete="off"></div>
+    ${S.shown?`<div class="reveal">${S.phrase?esc(S.phrase):'(phrase non écrite)'}</div>
+      <div class="row"><button class="btn" id="pl6">▶ Phrase originale</button><button class="btn" id="cmp">Comparer les deux</button></div>
+      <p class="lead" style="margin-bottom:8px">${esc(A())} juge : combien de points pour ${esc(B())} ?</p>
+      <div class="pts"><button class="btn yel" data-p="3">Parfait<small>+3</small></button><button class="btn" data-p="1">Presque<small>+1</small></button><button class="btn" data-p="0">Raté<small>0</small></button></div>`
+    :`<div class="row"><button class="btn yel big" id="show">Révéler la phrase de ${esc(A())}</button></div>`}`;
+  }
+  if(S.err)h+=`<div class="err">${esc(S.err)}${S.fileOk&&(S.step===0||S.step===2)?`<br><button class="btn" id="usefile">🎙 Utiliser l'enregistreur du téléphone</button>`:''}</div>`;
+  st.innerHTML=h;
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  const cv=id=>$(id);
+  requestAnimationFrame(()=>{[['w1',S.orig],['w2',S.origR],['w3',S.origR],['w4',S.imit],['w5',S.imitR]].forEach(([id,b])=>{if(b&&$(id))draw($(id),b,-1)})});
+  const ph=$('ph');if(ph)ph.oninput=()=>S.phrase=ph.value;
+  const gs=$('gs');if(gs)gs.oninput=()=>S.guess=gs.value;
+  st.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.r;st.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b))});
+  const gotOrig=b=>{S.err='';S.orig=b;S.origR=rev(b);render()};
+  const gotImit=b=>{S.err='';S.imit=b;S.imitR=rev(b);render()};
+  on('idea',()=>{S.phrase=IDEAS[Math.floor(Math.random()*IDEAS.length)];ph.value=S.phrase});
+  on('rec1',e=>record(e.currentTarget,gotOrig));
+  on('usefile',()=>{ac();useFile(S.step===0?gotOrig:gotImit)});
+  on('re1',()=>{S.orig=S.origR=null;render()});
+  on('pl1',()=>play(S.orig,false,cv('w1')));on('pr1',()=>play(S.origR,true,cv('w1')));
+  on('next1',()=>{S.step=1;S.err='';render()});
+  on('pr2',()=>play(S.origR,true,cv('w2'),S.rate));on('next2',()=>{S.step=2;render()});
+  on('pr3',()=>play(S.origR,true,cv('w3'),S.rate));
+  on('rec4',e=>record(e.currentTarget,gotImit));
+  on('pl4',()=>play(S.imit,false,cv('w4')));on('re4',()=>{S.imit=S.imitR=null;render()});
+  on('next3',()=>{S.step=3;S.err='';render()});
+  on('pr5',()=>play(S.imitR,true,cv('w5')));
+  on('show',()=>{S.shown=true;render()});
+  on('pl6',()=>play(S.orig,false,cv('w5')));
+  on('cmp',()=>{play(S.orig,false,null);const d=S.orig.duration;setTimeout(()=>{if(S.step===3)play(S.imitR,true,cv('w5'))},d*1000+500)});
+  st.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    S.scores[1-S.turn]+= +b.dataset.p;S.turn=1-S.turn;
+    Object.assign(S,{step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false});save();render();
+  });
+}
+['n0','n1'].forEach((id,i)=>$(id).addEventListener('input',e=>{S.names[i]=e.target.value.trim()||`Joueur ${i+1}`;save()}));
+['n0','n1'].forEach(id=>$(id).addEventListener('change',()=>render()));
+$('reset').onclick=()=>{S.scores=[0,0];save();render()};
+window.addEventListener('resize',()=>{if(src)return;[['w1',S.orig],['w2',S.origR],['w3',S.origR],['w4',S.imit],['w5',S.imitR]].forEach(([id,b])=>{if(b&&$(id))draw($(id),b,-1)})});
+render();
+}
+</script>
+</body>
+</html>
