@@ -185,8 +185,8 @@ document.addEventListener('touchend',unlock,true);document.addEventListener('cli
 // decodeAudioData : forme promesse (récente) et forme à rappels (anciens Safari).
 const decode=ab=>new Promise((ok,ko)=>{let p;try{p=ac().decodeAudioData(ab,ok,ko)}catch(e){ko(e);return}if(p&&p.then)p.then(ok,ko)});
 
-function mono(buf){
-  const n=buf.length,o=new Float32Array(n);
+function mono(buf,end){ // end : fin de la voix en secondes, si l'arrêt automatique l'a repérée
+  const n=Math.min(buf.length,end?Math.ceil(end*buf.sampleRate):buf.length),o=new Float32Array(n);
   for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)o[i]+=d[i]/buf.numberOfChannels}
   // coupe le silence au début et à la fin, puis normalise
   let a=0,b=n-1,pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(o[i]));
@@ -250,6 +250,20 @@ const canRecord=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMed
 
 const DEV=/iPhone/.test(UA)?"l'iPhone":/iPad/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?"l'iPad":'le téléphone';
 const MAXS=15;
+// Repère la fin de la phrase : la voix a été entendue, puis le niveau retombe assez longtemps.
+// Le seuil suit le bruit de la pièce et la force de la voix. Sans signal, rien ne se déclenche : le bouton Arrêter reste là.
+function listener(wait){
+  let floor=1,peak=0,loud=0,voiced=0,end=0,prev=0;
+  return(level,t)=>{
+    const dt=prev?Math.min(t-prev,.2):0;prev=t;
+    peak=Math.max(peak,level);floor=Math.min(level,floor+dt*.02);
+    const on=level>Math.max(.012,peak*.12,Math.min(floor*3,peak*.4));
+    loud=on?loud+1:0;
+    if(loud>1){voiced+=dt;end=t}
+    const spoke=voiced>=.2,quiet=spoke?t-end:0;
+    return{spoke,quiet,end,done:quiet>=wait};
+  };
+}
 let rec=null,take=0; // take : numéro de la prise en cours, pour ignorer une prise abandonnée
 const got=b=>{S.err='';S.fileOk=false;if(S.view==='say'){S.orig=b;S.origR=rev(b)}else{S.imit=b;S.imitR=rev(b)}};
 const fail=(msg,fileOk)=>{S.err=msg;S.fileOk=!!fileOk;setMode('idle');render()};
@@ -281,7 +295,9 @@ async function record(){
   if(id!==take){off();return}
   const type=pickType();let r;
   try{r=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){r=new MediaRecorder(stream)}
-  rec=r;const chunks=[],levels=[];let iv=0,mraf=0,ms=null;
+  rec=r;const chunks=[],levels=[];let iv=0,mraf=0,ms=null,ear={},cutAt=0;
+  // L'imitation laisse plus de temps : on hésite souvent entre deux sons.
+  const hear=listener(S.view==='imit'?2:1.5);
   r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   r.onstop=async()=>{
     clearInterval(iv);cancelAnimationFrame(mraf);try{ms&&ms.disconnect()}catch(e){}
@@ -292,21 +308,22 @@ async function record(){
       if(!blob.size)throw new Error('vide');
       const b=await decode(await blob.arrayBuffer());if(id!==take)return;
       if(b.duration<0.4)throw new Error('court');
-      got(mono(b));setMode('idle');render();
+      got(mono(b,cutAt));setMode('idle');render();
     }catch(e){if(id===take)fail(why(e,"L'enregistrement n'a pas pu être lu. Réessaie."),!/^(court|muet)$/.test(e&&e.message))}
   };
-  r.start();setMode('rec');render();
+  r.start();const t0=performance.now();setMode('rec');render();
   // La bande montre la voix en direct : on voit que le micro entend.
   try{
-    ms=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();an.fftSize=1024;ms.connect(an);
-    const buf=new Uint8Array(an.fftSize);let last=0;
+    ms=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();an.fftSize=2048;ms.connect(an);
+    const buf=new Float32Array(an.fftSize);let last=0;
     const loop=t=>{mraf=requestAnimationFrame(loop);if(t-last<60)return;last=t;
-      an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));levels.push(Math.min(1,m/128*1.6));
+      an.getFloatTimeDomainData(buf);let m=0,q=0;for(const v of buf){m=Math.max(m,Math.abs(v));q+=v*v}levels.push(Math.min(1,m*1.6));
+      ear=hear(Math.sqrt(q/buf.length),(performance.now()-t0)/1000);
+      if(ear.done&&r.state!=='inactive'){cutAt=ear.end+.4;r.stop();return}
       const p=pen();if(!p)return;const L=levels.slice(-p.n);for(let i=0;i<p.n;i++)bar(p,i,L[i]||0,i<L.length?'#ff6a52':'#6b544c')};
     mraf=requestAnimationFrame(loop);
   }catch(e){}
-  const t0=Date.now();
-  iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),e=$('secs');if(e)e.textContent=secs(s);if(s>=MAXS&&r.state!=='inactive')r.stop()},250);
+  iv=setInterval(()=>{const s=Math.floor((performance.now()-t0)/1000),e=$('secs');if(e)e.textContent=ear.quiet>.7?"j'arrête…":!ear.spoke&&s<4?"j'attends ta voix":secs(s);if(s>=MAXS&&r.state!=='inactive')r.stop()},250);
 }
 const secs=s=>MAXS-s<=5?`encore ${Math.max(0,MAXS-s)} s`:`${s} s`;
 // Si on quitte l'appli pendant un enregistrement ou une écoute, on arrête proprement.
@@ -395,7 +412,7 @@ let justShown=false;
 
 function recDeck(s){
   if(mode==='prep')return keys(`<button class="key record" id="k-rec" disabled>${ico('mic')}Un instant…<small>le micro s'allume</small></button>`);
-  if(mode==='rec')return keys(`<button class="key stop" id="k-rec" data-act="recstop">${ico('stop')}Arrêter<small id="secs">0 s</small></button>`);
+  if(mode==='rec')return keys(`<button class="key stop" id="k-rec" data-act="recstop">${ico('stop')}Arrêter<small id="secs">j'attends ta voix</small></button>`);
   if(mode==='work')return keys(`<button class="key record" id="k-rec" disabled>${ico('mic')}Un instant…<small>je rembobine</small></button>`);
   return (s.before||'')+keys(...(s.with?[s.with]:[]),recKey(s.rec));
 }
@@ -406,7 +423,7 @@ function render(){
   const app=$('app'),s=SCREEN[S.view](),f=document.activeElement&&document.activeElement.id;
   let h=s.h,p=s.p;
   if(s.rec&&mode==='prep')p="Autorise le micro si l'appareil te le demande.";
-  if(mode==='rec'){h='Parle maintenant';p='Appuie sur Arrêter quand tu as fini.'}
+  if(mode==='rec'){h='Parle maintenant';p="Quand tu as fini, ne dis plus rien : ça s'arrête tout seul."}
   const err=S.err?`<div class="err" role="alert">${esc(S.err)}${S.fileOk?`<br><button class="plain" id="usefile" data-act="file">Utiliser l'enregistreur de l'appareil</button>`:''}</div>`:'';
   app.dataset.who=s.who;app.dataset.mode=mode;app.dataset.view=S.view;app.dataset.dir=playing?SOUND[playing]().dir:1;
   app.innerHTML=`<section class="side">${S.view==='home'?'':`<div class="bar">${chip(0,s.who===0||s.who==='both')}${chip(1,s.who===1||s.who==='both')}<button class="menu" id="menu" data-act="menu" aria-label="Menu">${ico('menu')}</button></div>`}
