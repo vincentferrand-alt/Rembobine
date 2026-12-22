@@ -14,123 +14,153 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: jeu de soirée, joueur, direct, en français familier
-   IDEA: une cassette qu'on rembobine — l'étiquette, les bobines, le compteur
-   PICTURE: la cassette en tête, ses bobines tournent dans un sens ou dans l'autre
-   COLOUR and TYPE: rouge tomate d'étiquette, encre noire, jaune vif en accent ; Rubik 800/500
-   LAYOUT: une colonne de jeu, étapes numérotées, gros boutons au pouce */
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#160f0e);--ink:light-dark(#1a1210,#f6ece6);--mute:light-dark(#6b5a54,#b8a59c);--red:#e3412b;--redd:light-dark(#c2311d,#ff6a52);--yel:#ffd23f;--card:light-dark(#fff,#221816);--line:light-dark(#ecdfd6,#3a2a26);--tape:light-dark(#2a1d1a,#0b0706)}
-@supports not (color:light-dark(#000,#fff)){:root{--bg:#fbf7f2;--ink:#1a1210;--mute:#6b5a54;--redd:#c2311d;--card:#fff;--line:#ecdfd6;--tape:#2a1d1a}
- @media (prefers-color-scheme:dark){:root{--bg:#160f0e;--ink:#f6ece6;--mute:#b8a59c;--redd:#ff6a52;--card:#221816;--line:#3a2a26;--tape:#0b0706}}}
+/* Règle du jeu visuelle :
+   en haut, la couleur dit À QUI c'est le tour (bleu = joueur 1, vert = joueur 2, les deux = ensemble) ;
+   en bas, la couleur dit QUOI FAIRE (jaune = écouter, rouge = enregistrer).
+   La cassette est le support du secret : la phrase s'écrit sur son étiquette et s'y révèle. */
+:root{color-scheme:light dark;--p0:#2747cc;--p1:#0a7350;--red:#d6331d;--yel:#ffd23f;--black:#1a1210;
+ --bg:light-dark(#fbf7f2,#1c1412);--ink:light-dark(#1a1210,#f6ece6);--mute:light-dark(#66554f,#bfaea5);--card:light-dark(#fff,#2b1f1c);--line:light-dark(#e2d5cb,#4a3832)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fbf7f2;--ink:#1a1210;--mute:#66554f;--card:#fff;--line:#e2d5cb}
+ @media (prefers-color-scheme:dark){:root{--bg:#1c1412;--ink:#f6ece6;--mute:#bfaea5;--card:#2b1f1c;--line:#4a3832}}}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
-h1,h2{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
-button,input{font:inherit}
-button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.btn{min-height:48px;padding:0 18px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center}
-.btn:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-.btn.main{background:var(--red);border-color:var(--red);color:#fff}.btn.yel{background:var(--yel);border-color:var(--yel);color:#1a1210}
-.btn:disabled{opacity:.4;cursor:default}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+h1{font-weight:800;font-size:clamp(27px,7.4vw,42px);line-height:1.08;margin:0;text-wrap:balance;outline:0;overflow-wrap:anywhere}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.side button:focus-visible{outline-color:#fff}
+.sr{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg{display:block}
 
-.top{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px) 26px}
-.top .in{max-width:760px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px;align-items:center}
-.top h1{font-size:clamp(36px,7vw,52px)}
-.top p{margin:8px 0 0;opacity:.92;max-width:34ch}
-.cas{width:100%;height:auto;display:block}
-.reel{transform-box:fill-box;transform-origin:center}
-.spin .reel{animation:sp 1.2s linear infinite}.spin.rev .reel{animation-direction:reverse}
+.app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.side{flex:1 1 auto;color:#fff;background:var(--who);padding:calc(10px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 22px max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}
+.app[data-who="0"]{--who:var(--p0)}.app[data-who="1"]{--who:var(--p1)}
+.app[data-who="home"]{--who:var(--red)}
+.app[data-who="both"] .side{background:linear-gradient(100deg,var(--p0) 50%,var(--p1) 50.2%)}
+.side>*,.deck>*{width:100%;max-width:560px;margin-inline:auto}
+.deck{flex:0 0 auto;background:var(--bg);padding:16px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px}
+
+/* Qui joue */
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:16px}
+.chip{flex:1 1 0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(0,0,0,.28);color:#fff;font-weight:500}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip b{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.chip.on{background:#fff;color:var(--c);font-weight:800}
+.menu{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.28);color:#fff;display:grid;place-items:center}
+.menu svg{width:22px;height:22px}
+.msg p{margin-top:8px;font-size:17px;max-width:38ch}
+.mid{flex:1;display:grid;align-items:center;padding-top:16px}
+
+/* La cassette */
+.cas{width:min(100%,440px);margin:auto;background:var(--black);border-radius:18px;padding:12px 12px 0}
+.lab{background:#fffdf8;color:var(--black);border-radius:8px 8px 0 0;overflow:hidden}
+.tag{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:4px 6px 4px 12px;background:var(--tag);color:#fff;font-weight:700;font-size:15px;line-height:1.2}
+.tag button{flex:none;min-height:36px;border:0;border-radius:8px;background:#fff;color:var(--black);font-weight:700;font-size:15px;padding:0 12px}
+.txt{font-family:"Caveat Brush",Rubik,cursive;font-size:25px;line-height:32px;min-height:76px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere;background:repeating-linear-gradient(transparent 0 31px,#d9dfec 31px 32px) 0 6px}
+.txt textarea{display:block;width:100%;height:64px;padding:0;border:0;background:none;resize:none;font:inherit;border-radius:4px}
+.txt textarea::placeholder{color:#7b6f6a;opacity:1}
+.txt small{font:500 15px/1.35 Rubik,system-ui,sans-serif;color:#66554f}
+.txt.name{font-size:44px;line-height:1;align-items:center;text-align:center;min-height:96px;background:none}
+.win{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;background:#fffdf8;padding:0 10px 10px;border-radius:0 0 8px 8px}
+.tape{height:62px;background:#2a1d1a;border-radius:10px;position:relative}
+.tape canvas{position:absolute;inset:0;width:100%;height:100%}
+.reel{width:52px;height:52px}
+.foot{height:22px;margin:10px auto 0;width:62%;background:#33241f;clip-path:polygon(7% 0,93% 0,100% 100%,0 100%)}
+.app[data-mode=play] .reel,.app[data-mode=rec] .reel{animation:sp 1.3s linear infinite}
+.app[data-mode=play][data-dir="-1"] .reel{animation-direction:reverse}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media(max-width:600px){.top .in{grid-template-columns:1fr}.cas{max-width:300px}}
+/* passage : la cassette se retourne vers l'autre joueur */
+.flip{animation:fl .65s cubic-bezier(.3,.9,.4,1) both}
+@keyframes fl{from{transform:perspective(900px) rotateY(-180deg)}to{transform:perspective(900px) rotateY(0)}}
+.wipe{animation:wi .7s ease-out both}
+@keyframes wi{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
 
-.wrap{max-width:760px;margin:auto;padding:20px max(4vw,14px) calc(40px + env(safe-area-inset-bottom))}
-.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
-.pl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px}
-.pl.on{border-color:var(--red)}
-.pl input{flex:1;border:0;background:transparent;color:var(--ink);font-size:16px;font-weight:700;padding:6px 0;width:100%}
-.pl b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-.pl small{display:block;color:var(--mute);font-size:13px}
-.steps{display:flex;gap:6px;margin:0 0 12px;padding:0;list-style:none;flex-wrap:wrap}
-.steps li{font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--line);color:var(--mute)}
-.steps li.on{background:var(--ink);color:var(--bg)}.steps li.done{background:var(--yel);color:#1a1210}
-.card{background:var(--card);border:2px solid var(--ink);border-radius:20px;padding:clamp(16px,3vw,26px);box-shadow:6px 6px 0 var(--ink)}
-.card h2{font-size:clamp(24px,4vw,32px)}
-.who{color:var(--redd);font-weight:800}
-.lead{color:var(--mute);margin:8px 0 16px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
-.wave{position:relative;height:96px;background:var(--tape);border-radius:12px;margin:12px 0;overflow:hidden}
-.wave canvas{position:absolute;inset:0;width:100%;height:100%}
-.wave span{position:absolute;left:12px;top:8px;font-size:13px;color:#ffd23f;font-weight:700}
-.big{min-height:64px;font-size:19px;width:100%}
-.rec{background:var(--red);border-color:var(--red);color:#fff}
-.rec.live{background:#1a1210;border-color:#1a1210;animation:pu 1s ease-in-out infinite}
-@keyframes pu{50%{box-shadow:0 0 0 8px rgba(227,65,43,.35)}}
-.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px;display:none}
-.meter.on{display:block}
-.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .08s linear}
-.fld{display:flex;gap:8px;flex-wrap:wrap}
-.fld input{flex:1 1 220px;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink);font-size:16px}
-.seg{display:inline-flex;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
-.seg button{min-height:44px;padding:0 14px;border:0;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
-.seg button.on{background:var(--ink);color:var(--bg)}
-.reveal{font-size:clamp(22px,4vw,30px);font-weight:800;background:var(--yel);color:#1a1210;border-radius:14px;padding:14px 16px;margin:12px 0}
-.note{font-size:14px;color:var(--mute);margin-top:14px}
-.err{background:#fde8e4;color:#1a1210;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
-.err .btn{margin-top:8px;min-height:40px}
-.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.pts .btn{flex-direction:column;gap:0;min-height:64px}.pts small{font-weight:500;font-size:13px}
-.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
-.tog{display:inline-flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:700;cursor:pointer}
-.tog input{width:22px;height:22px;accent-color:var(--red);margin:0}
-.tog small{display:block;font-weight:500;color:var(--mute);font-size:12px}
-.tog.on{border-color:var(--yel)}
-.cnt{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;background:var(--yel);color:#1a1210;border-radius:99px;padding:4px 12px}
-.cnt.out{background:var(--line);color:var(--mute)}
-.install{display:none;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:14px;align-items:center;gap:10px;flex-wrap:wrap}
-.install.on{display:flex}.install p{margin:0;flex:1 1 200px}
-.install .btn{min-height:40px;border-color:var(--bg)}
+/* Les touches */
+.keys{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.key{min-height:104px;border:0;border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-weight:800;font-size:19px;line-height:1.15;box-shadow:inset 0 -6px 0 rgba(0,0,0,.16)}
+.key:active{box-shadow:inset 0 2px 0 rgba(0,0,0,.2);transform:translateY(2px)}
+.key svg{width:34px;height:34px;margin-bottom:4px}
+.key small{font-weight:500;font-size:14px;line-height:1.2}
+.key.listen{background:var(--yel);color:var(--black)}
+.key.record{background:var(--red);color:#fff}
+.key.stop{background:var(--black);color:#fff}
+.redo{min-height:52px;border:3px solid var(--red);border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;padding:4px 14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.redo svg{width:24px;height:24px;color:var(--red)}
+.key:disabled{opacity:.45;cursor:default;box-shadow:none;transform:none}
+.solo .key{min-height:132px;font-size:25px}.solo .key svg{width:46px;height:46px}.solo .key small{font-size:16px}
+.app[data-mode=play] .deck{background:var(--yel);color:var(--black);--ink:#1a1210;--mute:#4d3f1a;--line:#d9ac14;--card:#fff}
+.app[data-mode=play] .key.listen{background:#fff}
+.app[data-mode=rec] .deck{background:var(--red);color:#fff}
+.go{min-height:60px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:800;font-size:19px;line-height:1.2;padding:10px 16px}
+.go[data-p="0"]{background:var(--p0);color:#fff}.go[data-p="1"]{background:var(--p1);color:#fff}
+.go.tall{min-height:104px;font-size:25px}
+.go small{display:block;font-weight:500;font-size:16px;margin-top:2px}
+.hint{color:var(--mute);font-size:15px;text-align:center}
+.seg{display:flex;gap:4px;align-items:center;font-size:15px}
+.seg span{flex:none;margin-right:6px;color:var(--mute)}
+.seg button{flex:1;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 6px;background:var(--card);color:var(--ink);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+.app[data-mode=play] .seg button[aria-pressed=true]{color:#fff}
+.ask{font-weight:800;font-size:19px;text-align:center}
+.pts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pts button{min-height:68px;border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);font-weight:700;padding:4px}
+.pts small{display:block;font-weight:500;font-size:14px}
+.err{background:#fde8e4;color:#1a1210;border-radius:12px;padding:12px 14px;font-size:15px}
+.plain{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:500;padding:6px 14px}
+.err .plain{margin-top:8px;background:#fff;color:#1a1210;border-color:#1a1210}
+
+/* Accueil */
+.pl{display:flex;align-items:center;gap:12px;background:var(--c);color:#fff;border-radius:14px;padding:4px 16px}
+.pl input{flex:1;border:0;background:none;color:#fff;font-size:20px;font-weight:700;min-height:52px;width:100%;border-radius:6px}
+.pl input::placeholder{color:#fff;opacity:.75}
+.pl input:focus-visible{outline-color:#fff;outline-offset:-4px}
+.pl svg{flex:none;width:20px;height:20px}
+.pl b{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.duo{display:grid;gap:8px}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.how li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;font-size:17px;line-height:1.3}
+.how i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}.how svg{width:24px;height:24px}
+.how .r{background:#fff;color:var(--red)}.how .y{background:var(--yel);color:var(--black)}.how .k{background:var(--black);color:#fff}
+.tog{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px;font-weight:700}
+.tog input{width:26px;height:26px;margin:0;accent-color:var(--p0);flex:none}
+.tog small{display:block;font-weight:400;color:var(--mute);font-size:15px}
+.inst{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+.inst p{flex:1 1 180px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+@media (max-height:640px){.bar{margin-bottom:10px}.msg p{font-size:16px;margin-top:4px}.mid{padding-top:10px}.side{padding-bottom:14px}.deck{gap:10px;padding-top:12px}
+ .txt{min-height:44px}.txt.name{min-height:64px;font-size:36px}.tape{height:44px}.win{grid-template-columns:40px 1fr 40px;padding-bottom:8px}.reel{width:40px;height:40px}.cas{padding:8px}.foot{display:none}.tag{min-height:36px}.tag button{min-height:32px}
+ h1{font-size:25px}.how{gap:6px}.how li{font-size:15px;grid-template-columns:36px 1fr}.how i{width:36px;height:36px}.pl input{min-height:44px}.redo{min-height:44px}
+ .key{min-height:78px}.key svg{width:28px;height:28px}.solo .key{min-height:104px;font-size:23px}.solo .key svg{width:36px;height:36px}.go{min-height:50px}.go.tall{min-height:76px}}
+/* iPad en paysage, Galaxy Fold ouvert : joueur à gauche, touches à droite */
+@media (min-width:640px) and (min-aspect-ratio:88/100){
+ .app{flex-direction:row}
+ .side{flex:1 1 56%}.deck{flex:1 1 44%;justify-content:center;padding-top:calc(18px + env(safe-area-inset-top))}
+ h1{font-size:clamp(26px,3.8vw,44px)}
+ .deck>*{max-width:440px}
+}
+@media (min-width:640px) and (min-height:900px){.side>*,.deck>*{max-width:640px}.cas{width:min(100%,600px)}.txt{font-size:34px;line-height:42px;min-height:98px;background-image:repeating-linear-gradient(transparent 0 41px,#d9dfec 41px 42px)}.txt textarea{height:84px}.txt.name{font-size:64px;min-height:130px;background:none}.tag{min-height:50px;font-size:18px}.tag button{min-height:42px;font-size:17px}.win{grid-template-columns:76px 1fr 76px}.reel{width:76px;height:76px}.tape{height:88px}h1{font-size:46px}.msg p{font-size:20px}.key{min-height:128px;font-size:22px}.key small{font-size:16px}.solo .key{min-height:168px;font-size:29px}.go{min-height:72px;font-size:22px}.go.tall{min-height:132px;font-size:29px}.how li{font-size:19px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
-<header class="top"><div class="in">
-  <div><h1>Rembobine</h1><p>Dis une phrase, fais-la écouter à l'envers, et regarde l'autre essayer de la retrouver.</p></div>
-  <svg class="cas" id="cas" viewBox="0 0 300 190" aria-hidden="true">
-    <rect x="4" y="8" width="292" height="176" rx="14" fill="#1a1210"/>
-    <rect x="18" y="20" width="264" height="112" rx="8" fill="#fbf7f2"/>
-    <rect x="18" y="20" width="264" height="26" rx="8" fill="#ffd23f"/>
-    <text x="30" y="38" font-family="Rubik, sans-serif" font-weight="800" font-size="14" fill="#1a1210">FACE A · À L'ENVERS</text>
-    <rect x="62" y="62" width="176" height="56" rx="28" fill="#2a1d1a"/>
-    <rect x="120" y="76" width="60" height="28" rx="4" fill="#5a3b32"/>
-    <g class="reel"><circle cx="92" cy="90" r="20" fill="#fbf7f2"/><circle cx="92" cy="90" r="8" fill="#2a1d1a"/><g fill="#2a1d1a"><rect x="89" y="72" width="6" height="8"/><rect x="89" y="100" width="6" height="8"/><rect x="74" y="87" width="8" height="6"/><rect x="102" y="87" width="8" height="6"/></g></g>
-    <g class="reel"><circle cx="208" cy="90" r="20" fill="#fbf7f2"/><circle cx="208" cy="90" r="8" fill="#2a1d1a"/><g fill="#2a1d1a"><rect x="205" y="72" width="6" height="8"/><rect x="205" y="100" width="6" height="8"/><rect x="190" y="87" width="8" height="6"/><rect x="218" y="87" width="8" height="6"/></g></g>
-    <path d="M60 184 L80 146 H220 L240 184 Z" fill="#2a1d1a"/>
-    <circle cx="110" cy="166" r="6" fill="#4a332d"/><circle cx="190" cy="166" r="6" fill="#4a332d"/>
-  </svg>
-</div></header>
-
-<main class="wrap">
-  <div class="score">
-    <label class="pl" id="p0"><span style="flex:1"><input id="n0" maxlength="16" aria-label="Nom du joueur 1"><small>points</small></span><b id="s0">0</b></label>
-    <label class="pl" id="p1"><span style="flex:1"><input id="n1" maxlength="16" aria-label="Nom du joueur 2"><small>points</small></span><b id="s1">0</b></label>
-  </div>
-  <div class="install" id="install"><p id="installTxt"></p><button class="btn yel" id="installBtn" hidden>Installer</button><button class="btn" id="installNo" aria-label="Masquer">✕</button></div>
-  <div class="opts"><label class="tog" id="defiBox"><input type="checkbox" id="defi"><span>Défi chrono<small>3 écoutes max du modèle, +1 point bonus si c'est réussi</small></span></label></div>
-  <ol class="steps" id="steps"><li>1 · Phrase</li><li>2 · À l'envers</li><li>3 · Imitation</li><li>4 · Révélation</li></ol>
-  <section class="card" id="stage" aria-live="polite"></section>
-  <p class="note">Astuce : enregistre des phrases courtes (3 à 6 mots), dans un endroit calme. Le joueur qui imite peut ralentir le modèle. Sur iPhone, monte le volume et vérifie que le mode silencieux ne coupe pas le son. <button class="btn" id="reset" style="min-height:36px;padding:0 10px;font-size:13px;margin-left:4px">Remettre les scores à zéro</button></p>
-  <input type="file" id="file" accept="audio/*,video/*" capture="user" hidden>
-</main>
+<main class="app" id="app"></main>
+<div class="sr" id="live" role="status"></div>
+<input type="file" id="file" accept="audio/*,video/*" capture="user" hidden>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IDEAS=["Les chaussettes de l'archiduchesse","Il pleut des cordes ce soir","Mon chat parle couramment anglais","Passe-moi le sel s'il te plaît","Joyeux anniversaire mamie","Un croissant au beurre bien chaud","Je suis le roi du monde","Abracadabra, disparais !","La tortue a gagné la course","On va à la plage demain","Le dragon mange des spaghettis","Range ta chambre tout de suite","Trois petits chats dans un panier","Bonjour, je m'appelle Robert","J'ai perdu mes clés encore une fois","Le pingouin fait du ski"];
-const S={names:['Joueur 1','Joueur 2'],scores:[0,0],turn:0,step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false,defi:false,listens:0};
+// view : home → say → pass → imit → reveal → pass → say…   mode : idle, prep, rec, work, play
+const ROUND=()=>({phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',heard:false,heardR:false,shown:false,rate:1,err:'',fileOk:false,listens:0});
+const S={names:['Joueur 1','Joueur 2'],scores:[0,0],turn:0,defi:false,view:'home',back:null,next:'say',last:null,...ROUND()};
 try{const d=JSON.parse(localStorage.getItem('rembobine')||'{}');if(d.names)S.names=d.names;if(d.scores)S.scores=d.scores;if(d.turn!=null)S.turn=d.turn;if(d.defi)S.defi=true}catch(e){}
 const save=()=>{try{localStorage.setItem('rembobine',JSON.stringify({names:S.names,scores:S.scores,turn:S.turn,defi:S.defi}))}catch(e){}};
 
@@ -160,6 +190,7 @@ function mono(buf){
   for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)o[i]+=d[i]/buf.numberOfChannels}
   // coupe le silence au début et à la fin, puis normalise
   let a=0,b=n-1,pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(o[i]));
+  if(pk<0.008)throw new Error('muet');
   const t=pk*0.06+0.002;while(a<n&&Math.abs(o[a])<t)a++;while(b>a&&Math.abs(o[b])<t)b--;
   const pad=Math.floor(buf.sampleRate*0.12);a=Math.max(0,a-pad);b=Math.min(n-1,b+pad);
   const len=Math.max(1,b-a+1),r=ctx.createBuffer(1,len,buf.sampleRate),rd=r.getChannelData(0),g=pk>0.02?0.9/pk:1;
@@ -170,20 +201,40 @@ function mono(buf){
 }
 function rev(buf){const r=ctx.createBuffer(1,buf.length,buf.sampleRate),s=buf.getChannelData(0),d=r.getChannelData(0),n=s.length;for(let i=0;i<n;i++)d[i]=s[n-1-i];return r}
 
-function stop(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}cancelAnimationFrame(raf);$('cas').classList.remove('spin','rev')}
-function play(buf,reversed,cv,rate=1){
-  ac();stop();if(!buf)return;src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=rate;src.connect(ctx.destination);
-  const t0=ctx.currentTime,dur=buf.duration/rate,cas=$('cas');cas.classList.add('spin');cas.classList.toggle('rev',reversed);
-  const me=src;src.onended=()=>{if(src!==me)return;src=null;cas.classList.remove('spin','rev');cancelAnimationFrame(raf);if(cv)draw(cv,buf,-1)};
-  src.start(0);
-  if(cv){const tick=()=>{draw(cv,buf,(ctx.currentTime-t0)/dur);if(src===me)raf=requestAnimationFrame(tick)};tick()}
+
+// ---------- Lecture ----------
+let mode='idle',playing='',chain=0,changed=0;
+const setMode=m=>{if(m!==mode)changed=Date.now();mode=m};
+// Chaque son lisible : le tampon, le sens de lecture sur la bande, et le nom affiché sur la touche.
+const SOUND={
+  mine:()=>({buf:S.orig,dir:1}),mineR:()=>({buf:S.origR,dir:-1}),
+  model:()=>({buf:S.origR,dir:-1,rate:S.rate}),imit:()=>({buf:S.imit,dir:-1}),
+  result:()=>({buf:S.imitR,dir:1}),orig:()=>({buf:S.orig,dir:1})};
+function halt(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}clearTimeout(chain);cancelAnimationFrame(raf);playing='';if(mode==='play')setMode('idle')}
+function play(name,then){
+  halt();ac();const {buf,dir,rate=1}=SOUND[name]();if(!buf)return;
+  const me=src=ctx.createBufferSource();me.buffer=buf;me.playbackRate.value=rate;me.connect(ctx.destination);
+  let at=0,was=ctx.currentTime; // position cumulée : la vitesse peut changer en cours d'écoute
+  me.onended=()=>{if(src!==me)return;src=null;halt();heard(name);render();if(then)chain=setTimeout(then,400)};
+  me.start(0);playing=name;setMode('play');render();
+  const tick=()=>{if(src!==me)return;const now=ctx.currentTime;at+=(now-was)*me.playbackRate.value/buf.duration;was=now;tape(buf,at,dir);raf=requestAnimationFrame(tick)};tick();
 }
-function draw(cv,buf,p){
-  const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
-  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
-  const d=buf.getChannelData(0),bars=Math.floor(W/4),step=Math.max(1,Math.floor(d.length/bars));
-  for(let i=0;i<bars;i++){let m=0;for(let j=i*step,e=Math.min(d.length,j+step);j<e;j+=4)m=Math.max(m,Math.abs(d[j]));
-    const h=Math.max(2,m*(H-30)),x=i*4;g.fillStyle=(p>=0&&i/bars<=p)?'#ffd23f':'#e3412b';g.fillRect(x,(H+14-h)/2,3,h)}
+const heard=n=>{if(n==='model')S.heard=true;if(n==='result')S.heardR=true};
+
+// La bande : un son à l'envers se lit de droite à gauche.
+function pen(){const cv=$('tape');if(!cv||!cv.clientWidth)return null;const W=cv.clientWidth,H=cv.clientHeight,d=window.devicePixelRatio||1;
+  cv.width=W*d;cv.height=H*d;const g=cv.getContext('2d');g.scale(d,d);return{g,W,H,n:Math.floor((W-16)/5)}}
+const bar=(p,i,v,c)=>{const h=Math.max(3,v*(p.H-14));p.g.fillStyle=c;p.g.fillRect(8+i*5,(p.H-h)/2,3,h)};
+function tape(buf,at,dir){
+  const p=pen();if(!p)return;const d=buf.getChannelData(0),step=Math.max(1,Math.floor(d.length/p.n));
+  for(let i=0;i<p.n;i++){let m=0;for(let j=i*step,e=Math.min(d.length,j+step);j<e;j+=4)m=Math.max(m,Math.abs(d[j]));
+    bar(p,dir<0?p.n-1-i:i,m,at>=0&&i/p.n<=at?'#ffd23f':'#a88f86')}
+}
+function blank(){const p=pen();if(p)for(let i=0;i<p.n;i++)bar(p,i,0,'#6b544c')}
+function rest(){
+  if(mode!=='idle'&&mode!=='prep'&&mode!=='work')return;
+  const s=S.view==='say'?S.orig&&SOUND.mine():S.view==='imit'?(S.imit?SOUND.imit():SOUND.model()):S.view==='reveal'?SOUND.result():null;
+  if(s&&s.buf&&mode==='idle')tape(s.buf,-1,s.dir);else blank();
 }
 
 // ---------- Enregistrement micro direct ----------
@@ -197,165 +248,219 @@ function pickType(){
 }
 const canRecord=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder&&window.isSecureContext!==false);
 
-let rec=null,busy=false,pending=null;
-function useFile(done){
-  const f=$('file');f.value='';
-  f.onchange=async()=>{const file=f.files[0];if(!file)return;
-    try{const b=await decode(await file.arrayBuffer());S.err='';S.fileOk=false;done(mono(b))}
-    catch(err){S.err="Impossible de lire ce fichier. Essaie un mémo vocal ou une courte vidéo.";render()}};
+const DEV=/iPhone/.test(UA)?"l'iPhone":/iPad/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?"l'iPad":'le téléphone';
+const MAXS=15;
+let rec=null,take=0; // take : numéro de la prise en cours, pour ignorer une prise abandonnée
+const got=b=>{S.err='';S.fileOk=false;if(S.view==='say'){S.orig=b;S.origR=rev(b)}else{S.imit=b;S.imitR=rev(b)}};
+const fail=(msg,fileOk)=>{S.err=msg;S.fileOk=!!fileOk;setMode('idle');render()};
+const why=(e,msg)=>e&&e.message==='court'?"C'était trop court. Appuie, dis toute la phrase, puis appuie sur Arrêter."
+  :e&&e.message==='muet'?"Je n'ai rien entendu. Rapproche-toi du micro et recommence.":msg;
+function useFile(){
+  ac();const f=$('file'),id=take;f.value='';
+  f.onchange=async()=>{const file=f.files[0];if(!file||id!==take)return;
+    setMode('work');render();
+    try{const b=mono(await decode(await file.arrayBuffer()));if(id!==take)return;got(b);setMode('idle');render()}
+    catch(e){if(id===take)fail(why(e,"Ce fichier ne peut pas être lu. Essaie un mémo vocal ou une courte vidéo."),true)}};
   f.click();
 }
-async function record(btn,done){
-  ac();stop();
-  if(rec){if(rec.state!=='inactive')rec.stop();return}
-  if(busy)return;
-  S.err='';S.fileOk=false;pending=done;
-  const errBox=$('stage').querySelector('.err');if(errBox)errBox.remove();
-  if(!canRecord()){S.err="Ce navigateur ne permet pas d'enregistrer directement. Utilise l'enregistreur du téléphone à la place.";S.fileOk=true;render();return}
-  busy=true;session('play-and-record');
+function abandon(){take++;if(rec&&rec.state!=='inactive')rec.stop();if(mode!=='play')setMode('idle')}
+async function record(){
+  halt();ac();S.err='';S.fileOk=false;
+  if(!canRecord()){fail("Ce navigateur ne permet pas d'enregistrer directement. Utilise l'enregistreur de l'appareil à la place.",true);return}
+  const id=++take;setMode('prep');render();session('play-and-record');
   let stream;
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  }catch(e){
-    busy=false;session('playback');
-    S.err=(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))
-      ?(IS_WEBKIT?"Le micro est bloqué. Sur iPhone : Réglages › Safari › Microphone › Autoriser (ou touche « aA » dans la barre d'adresse › Réglages du site web). Puis réessaie."
-                 :"Le micro est bloqué. Touche le cadenas à côté de l'adresse › Autorisations › Micro › Autoriser. Puis réessaie.")
-      :(e&&e.name==='NotFoundError'?"Aucun micro trouvé sur cet appareil.":"Le micro n'a pas pu démarrer. Réessaie.");
-    S.fileOk=true;render();return;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){
+    if(id!==take)return;session('playback');
+    fail((e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))
+      ?(IS_WEBKIT?"Le micro est bloqué. Va dans Réglages, puis Safari, puis Microphone, et choisis Autoriser. Ensuite, réessaie."
+                 :"Le micro est bloqué. Touche l'icône à gauche de l'adresse, puis Autorisations, et autorise le micro. Ensuite, réessaie.")
+      :(e&&e.name==='NotFoundError'?"Aucun micro trouvé sur cet appareil.":"Le micro n'a pas pu démarrer. Réessaie."),true);return;
   }
+  const off=()=>{stream.getTracks().forEach(t=>t.stop());session('playback')};
+  if(id!==take){off();return}
   const type=pickType();let r;
   try{r=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){r=new MediaRecorder(stream)}
-  rec=r;busy=false;
-  const chunks=[];
-  // VU-mètre pendant l'enregistrement
-  let mraf=0,an=null,ms=null;const meter=$('meter'),bar=meter&&meter.firstElementChild;
-  try{ms=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=512;ms.connect(an);
-    const buf=new Uint8Array(an.fftSize);if(meter)meter.classList.add('on');
-    const loop=()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));if(bar)bar.style.width=Math.min(100,m/128*180)+'%';mraf=requestAnimationFrame(loop)};loop()}catch(e){}
+  rec=r;const chunks=[],levels=[];let iv=0,mraf=0,ms=null;
   r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   r.onstop=async()=>{
     clearInterval(iv);cancelAnimationFrame(mraf);try{ms&&ms.disconnect()}catch(e){}
-    stream.getTracks().forEach(t=>t.stop());rec=null;session('playback');
-    btn.classList.remove('live');btn.textContent='Traitement…';btn.disabled=true;
+    off();rec=null;if(id!==take)return;
+    setMode('work');render();
     const blob=new Blob(chunks,{type:r.mimeType||type||chunks[0]&&chunks[0].type||''});
     try{
       if(!blob.size)throw new Error('vide');
-      const b=await decode(await blob.arrayBuffer());
-      if(b.duration<0.25)throw new Error('court');
-      done(mono(b));
-    }catch(err){S.err=err&&err.message==='court'?"C'était un peu court : garde le bouton actif le temps de dire ta phrase.":"L'enregistrement n'a pas pu être lu, réessaie.";S.fileOk=err&&err.message!=='court';render()}
+      const b=await decode(await blob.arrayBuffer());if(id!==take)return;
+      if(b.duration<0.4)throw new Error('court');
+      got(mono(b));setMode('idle');render();
+    }catch(e){if(id===take)fail(why(e,"L'enregistrement n'a pas pu être lu. Réessaie."),!/^(court|muet)$/.test(e&&e.message))}
   };
-  r.start();
-  btn.classList.add('live');let s=0;btn.textContent='■ Stop (0 s)';
-  const iv=setInterval(()=>{s++;if(rec===r)btn.textContent=`■ Stop (${s} s)`;if(s>=15&&r.state!=='inactive')r.stop()},1000);
+  r.start();setMode('rec');render();
+  // La bande montre la voix en direct : on voit que le micro entend.
+  try{
+    ms=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();an.fftSize=1024;ms.connect(an);
+    const buf=new Uint8Array(an.fftSize);let last=0;
+    const loop=t=>{mraf=requestAnimationFrame(loop);if(t-last<60)return;last=t;
+      an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));levels.push(Math.min(1,m/128*1.6));
+      const p=pen();if(!p)return;const L=levels.slice(-p.n);for(let i=0;i<p.n;i++)bar(p,i,L[i]||0,i<L.length?'#ff6a52':'#6b544c')};
+    mraf=requestAnimationFrame(loop);
+  }catch(e){}
+  const t0=Date.now();
+  iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),e=$('secs');if(e)e.textContent=secs(s);if(s>=MAXS&&r.state!=='inactive')r.stop()},250);
 }
-// Si on quitte l'appli pendant un enregistrement, on l'arrête proprement.
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec&&rec.state!=='inactive')rec.stop();stop()}});
+const secs=s=>MAXS-s<=5?`encore ${Math.max(0,MAXS-s)} s`:`${s} s`;
+// Si on quitte l'appli pendant un enregistrement ou une écoute, on arrête proprement.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(rec&&rec.state!=='inactive')rec.stop();if(playing||chain){halt();render()}});
 
-const MAXL=3,left=()=>MAXL-S.listens,outOf=()=>S.defi&&S.listens>=MAXL;
-const cntH=()=>S.defi?`<span class="cnt${outOf()?' out':''}" id="cnt">${outOf()?'Plus d\'écoute':`Écoutes : ${S.listens}/${MAXL}`}</span>`:'';
-function playModel(cvId){
-  if(outOf())return;
-  if(S.defi){S.listens++;const c=$('cnt');if(c){c.textContent=outOf()?"Plus d'écoute":`Écoutes : ${S.listens}/${MAXL}`;c.classList.toggle('out',outOf())}
-    if(outOf())['pr2','pr3'].forEach(id=>{const b=$(id);if(b)b.disabled=true})}
-  play(S.origR,true,$(cvId),S.rate);
-}
+// ---------- Écrans ----------
+const I={
+  ear:'<path d="M4 9.5v5h3.5L13 19V5L7.500 9.500z" fill="currentColor"/><path d="M16 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  mic:'<rect x="8.500" y="2.500" width="7" height="12" rx="3.500" fill="currentColor"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+  swap:'<path d="M4 8h14l-4-4M20 16H6l4 4" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  pencil:'<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const REEL='<svg class="reel" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#2a1d1a"/><circle cx="26" cy="26" r="17" fill="#fffdf8"/><circle cx="26" cy="26" r="7" fill="#2a1d1a"/><path d="M26 9v8M26 35v8M9 26h8M35 26h8" stroke="#2a1d1a" stroke-width="5"/></svg>';
+const MAXL=3,left=()=>MAXL-S.listens,outOf=()=>S.defi&&left()<=0;
 const A=()=>S.names[S.turn],B=()=>S.names[1-S.turn];
-const wave=(id,label)=>`<div class="wave"><span>${label}</span><canvas id="${id}"></canvas></div>`;
-const meterH=`<div class="meter" id="meter" aria-hidden="true"><i></i></div>`;
-const rates=()=>`<div class="seg" role="group" aria-label="Vitesse">${[[1,'Normal'],[.8,'Lent'],[.6,'Très lent']].map(([v,l])=>`<button data-r="${v}" class="${S.rate==v?'on':''}">${l}</button>`).join('')}</div>`;
+const de=n=>/^[aeiouàâäéèêëîïôöùûü]/i.test(n)?`d'${n}`:`de ${n}`;
+const pt=n=>`${n} point${n>1?'s':''}`;
+
+const cassette=(tagP,title,txt,o={})=>`<div class="mid"><div class="cas${o.flip&&fresh?' flip':''}" style="--tag:var(--p${tagP})"><div class="lab"><div class="tag"><span>${title}</span>${o.btn||''}</div><div class="txt${o.name?' name':''}">${txt}</div></div><div class="win">${REEL}<div class="tape"><canvas id="tape" aria-hidden="true"></canvas></div>${REEL}</div><div class="foot"></div></div></div>`;
+const listen=(name,sub,o={})=>playing===name
+  ?`<button class="key stop" id="k-${name}" data-act="halt">${ico('stop')}Arrêter<small>${sub}</small></button>`
+  :`<button class="key listen" id="k-${name}" data-act="play" data-s="${name}"${o.off?' disabled':''}>${ico('ear')}Écouter<small>${sub}</small></button>`;
+const recKey=sub=>`<button class="key record" id="k-rec" data-act="rec">${ico('mic')}Enregistrer<small>${sub}</small></button>`;
+const redo=()=>`<button class="redo" id="k-rec" data-act="rec">${ico('mic')}Recommencer</button>`;
+const keys=(...k)=>`<div class="keys${k.length===1?' solo':''}">${k.join('')}</div>`;
+const go=(act,label,p,tall)=>`<button class="go${tall?' tall':''}" id="go" data-act="${act}"${p==null?'':` data-p="${p}"`}>${label}</button>`;
+const speeds=()=>`<div class="seg" role="group" aria-label="Vitesse d'écoute"><span>Vitesse</span>${[[1,'Normale'],[.8,'Lente'],[.6,'Très lente']].map(([v,l])=>`<button data-act="rate" data-r="${v}" id="r${v}" aria-pressed="${S.rate===v}">${l}</button>`).join('')}</div>`;
+
+let fresh=false,shownView='';
+const SCREEN={
+  home(){
+    const mid=!!S.back,locked=mid&&(S.back==='reveal'||S.back==='imit');
+    const pl=i=>`<label class="pl" style="--c:var(--p${i})">${ico('pencil')}<input data-name="${i}" value="${esc(S.names[i]===`Joueur ${i+1}`?'':S.names[i])}" placeholder="Joueur ${i+1}" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Prénom du joueur ${i+1}"><b aria-label="${pt(S.scores[i])}">${S.scores[i]}</b></label>`;
+    return{who:'home',h:'Rembobine',p:"Le jeu des phrases à l'envers, à deux.",
+      side:`<div class="mid"><ol class="how"><li><i class="r">${ico('mic')}</i><span>Un joueur enregistre une phrase en secret.</span></li><li><i class="y">${ico('ear')}</i><span>L'autre l'écoute à l'envers et imite ce qu'il entend.</span></li><li><i class="k">${ico('swap')}</i><span>On remet l'imitation à l'endroit et on compare avec la vraie phrase.</span></li></ol></div>`,
+      deck:`<div class="duo">${pl(0)}${pl(1)}</div>
+      <label class="tog"><input type="checkbox" id="defi"${S.defi?' checked':''}${locked?' disabled':''}><span>Défi chrono<small>${locked?'Modifiable à la prochaine manche.':'3 écoutes en tout, 1 point de bonus si c\'est réussi.'}</small></span></label>
+      ${mid?go('resume','Reprendre la partie',null,true):go('start',`Jouer<small><span data-n="${S.turn}">${esc(A())}</span> commence</small>`,S.turn,true)}
+      <div class="two"${mid?' style="grid-template-columns:1fr"':''}>${mid?'':`<button class="plain" id="swap" data-act="swap">Faire commencer <span data-n="${1-S.turn}">${esc(B())}</span></button>`}<button class="plain" id="zero" data-act="zero">Remettre les scores à zéro</button></div>
+      ${install()}`};
+  },
+  say(){
+    const has=!!S.orig&&(mode==='idle'||mode==='play');
+    const label=mode==='rec'||mode==='prep'||mode==='work'?(S.phrase?esc(S.phrase):'<small>Tu pourras écrire ta phrase juste après.</small>')
+      :`<textarea id="ph" data-bind="phrase" rows="2" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Ta phrase secrète" placeholder="Écris ta phrase ici">${esc(S.phrase)}</textarea>`;
+    const side=cassette(S.turn,'Ta phrase secrète',label,{btn:mode==='idle'&&!has?`<button id="idea" data-act="idea">Une idée ?</button>`:''});
+    if(has)return{who:S.turn,h:"C'est enregistré",p:'Écoute si on entend bien toute la phrase.',side,
+      deck:keys(listen('mine',"à l'endroit"),listen('mineR',"à l'envers"))+redo()+go('pass',`Passer ${DEV} à ${esc(B())}`,1-S.turn)};
+    return{who:S.turn,h:`${esc(A())}, enregistre une phrase`,p:`${esc(B())} ne doit rien entendre : éloigne-toi un peu !`,side,rec:'ma phrase'};
+  },
+  pass(){
+    const to=S.next==='imit'?1-S.turn:S.turn,n=esc(S.names[to]),o=esc(S.names[1-to]),L=S.last;
+    if(S.next==='imit')return{who:to,h:`Passe ${DEV} à ${n}`,p:`${o}, garde ta phrase pour toi !`,
+      side:cassette(to,'Au tour de',n,{name:true,flip:true}),
+      deck:`<p class="hint">${n} va écouter la phrase à l'envers, puis l'imiter.</p>`+go('ready',`C'est moi, ${n}`,to,true)};
+    return{who:to,h:L.pts?`${pt(L.pts)} pour ${esc(S.names[L.i])} !`:`Raté, pas de point pour ${esc(S.names[L.i])}`,p:`Passe maintenant ${DEV} à ${n}.`,
+      side:cassette(to,'Au tour de',n,{name:true,flip:true}),
+      deck:`<p class="hint">${n} va enregistrer une phrase. ${o} ne doit pas l'entendre.</p>`+go('ready',`C'est moi, ${n}`,to,true)};
+  },
+  imit(){
+    const who=1-S.turn,lab=`Phrase secrète ${de(esc(A()))}`,cnt=S.defi?(outOf()?"plus d'écoute":`encore ${left()} écoute${left()>1?'s':''}`):'';
+    const model=()=>listen('model',cnt&&playing!=='model'?cnt:`la phrase à l'envers`,{off:outOf()});
+    const hid='? ? ?';
+    if(S.imit&&(mode==='idle'||mode==='play'))return{who,h:'Imitation enregistrée',p:"Compare les deux, ou découvre le résultat.",side:cassette(S.turn,lab,hid),
+      deck:keys(model(),listen('imit','mon imitation'))+redo()+go('reveal',"Remettre à l'endroit")};
+    if(!S.heard&&(mode==='idle'||mode==='play'))return{who,h:`${esc(B())}, écoute bien`,p:`C'est la phrase ${de(esc(A()))}, mais à l'envers. Retiens les sons : tu vas devoir les imiter.`,side:cassette(S.turn,lab,hid),
+      deck:keys(model())};
+    return{who,h:`${esc(B())}, imite les sons`,p:"Refais-les à voix haute, dans le même ordre et au même rythme.",side:cassette(S.turn,lab,hid),
+      rec:'mon imitation',before:speeds(),with:model()};
+  },
+  reveal(){
+    const a=esc(A()),b=esc(B()),bonus=S.defi?1:0;
+    if(!S.shown)return{who:'both',h:S.heardR?`${b}, quelle était la phrase ?`:'Écoutez ensemble',
+      p:S.heardR?"Réponds à voix haute, ou écris-la ici.":`L'imitation ${de(b)} va passer à l'endroit.`,
+      side:cassette(S.turn,`Phrase secrète ${de(a)}`,S.heardR?`<textarea id="gs" data-bind="guess" rows="2" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Ta réponse" placeholder="J'ai entendu…">${esc(S.guess)}</textarea>`:'? ? ?'),
+      deck:keys(listen('result',`l'imitation ${de(b)}`))+(S.heardR?go('show',`Révéler la phrase ${de(a)}`):'')};
+    return{who:'both',h:'La phrase était…',p:S.guess?`${b} a répondu : « ${esc(S.guess)} »`:`${b}, tu avais trouvé ?`,
+      side:cassette(S.turn,`Phrase secrète ${de(a)}`,`<span class="${justShown?'wipe':''}">${S.phrase?esc(S.phrase):'<small>Phrase non écrite : écoutez-la avec la touche jaune.</small>'}</span>`),
+      deck:keys(listen('orig',`la phrase ${de(a)}`),listen('result',`l'imitation ${de(b)}`))+
+      `<p class="ask">${a}, donne les points à ${b}</p><div class="pts">${[[3,'Parfait'],[1,'Presque'],[0,'Raté']].map(([v,l])=>`<button data-act="score" data-v="${v?v+bonus:0}" id="v${v}">${l}<small>${pt(v?v+bonus:0)}</small></button>`).join('')}</div>`};
+  }
+};
+let justShown=false;
+
+function recDeck(s){
+  if(mode==='prep')return keys(`<button class="key record" id="k-rec" disabled>${ico('mic')}Un instant…<small>le micro s'allume</small></button>`);
+  if(mode==='rec')return keys(`<button class="key stop" id="k-rec" data-act="recstop">${ico('stop')}Arrêter<small id="secs">0 s</small></button>`);
+  if(mode==='work')return keys(`<button class="key record" id="k-rec" disabled>${ico('mic')}Un instant…<small>je rembobine</small></button>`);
+  return (s.before||'')+keys(...(s.with?[s.with]:[]),recKey(s.rec));
+}
+const chip=(i,on)=>`<div class="chip${on?' on':''}" style="--c:var(--p${i})"${on?' aria-current="true"':''}><span>${esc(S.names[i])}</span><b>${S.scores[i]}</b></div>`;
 
 function render(){
-  stop();if($('defi'))syncDefi();
-  $('n0').value=S.names[0];$('n1').value=S.names[1];$('s0').textContent=S.scores[0];$('s1').textContent=S.scores[1];
-  $('p0').classList.toggle('on',S.turn===1);$('p1').classList.toggle('on',S.turn===0);
-  [...$('steps').children].forEach((li,i)=>li.className=i===S.step?'on':i<S.step?'done':'');
-  const st=$('stage');let h='';
-  if(S.step===0){
-    h=`<h2>À <span class="who">${esc(A())}</span> d'enregistrer</h2>
-    <p class="lead">${esc(B())} ne doit pas entendre ! Écris ta phrase (pour la révélation) puis enregistre-la.</p>
-    <div class="fld"><input id="ph" placeholder="Ta phrase secrète" value="${esc(S.phrase)}" maxlength="80" autocomplete="off"><button class="btn" id="idea">Une idée</button></div>
-    ${S.orig?wave('w1','Ta phrase')+`<div class="row"><button class="btn" id="pl1">▶ Réécouter</button><button class="btn" id="pr1">◀ L'écouter à l'envers</button><button class="btn" id="re1">Recommencer</button></div>
-    <button class="btn main big" id="next1">C'est bon, passe le téléphone à ${esc(B())} →</button>`
-    :`<div class="row" style="display:block"><button class="btn rec big" id="rec1">● Enregistrer ma phrase</button>${meterH}</div>`}`;
-  }else if(S.step===1){
-    h=`<h2>À <span class="who">${esc(B())}</span> d'écouter</h2>
-    <p class="lead">Voici la phrase de ${esc(A())}, à l'envers. ${S.defi?`Défi chrono : tu n'as que ${MAXL} écoutes en tout (ici et pendant l'imitation). Retiens les sons, pas le sens.`:'Écoute autant de fois que tu veux et retiens les sons, pas le sens.'}</p>
-    ${wave('w2','À l\'envers')}<div class="row"><button class="btn main" id="pr2"${outOf()?' disabled':''}>◀ Écouter à l'envers</button>${rates()}${cntH()}</div>
-    <button class="btn yel big" id="next2">Je suis prêt·e à imiter →</button>`;
-  }else if(S.step===2){
-    h=`<h2><span class="who">${esc(B())}</span>, imite ce charabia</h2>
-    <p class="lead">Reproduis les sons à l'envers le plus fidèlement possible, avec le même rythme.</p>
-    ${wave('w3','Le modèle')}<div class="row"><button class="btn" id="pr3"${outOf()?' disabled':''}>◀ Réécouter le modèle</button>${rates()}${cntH()}</div>
-    ${S.imit?wave('w4','Ton imitation')+`<div class="row"><button class="btn" id="pl4">▶ Écouter mon imitation</button><button class="btn" id="re4">Recommencer</button></div>
-    <button class="btn main big" id="next3">Remettre à l'endroit →</button>`
-    :`<button class="btn rec big" id="rec4">● Enregistrer mon imitation</button>${meterH}`}`;
-  }else{
-    h=`<h2>Moment de vérité</h2>
-    <p class="lead">${esc(B())}, écoute ton imitation remise à l'endroit. Qu'est-ce que tu entends ?</p>
-    ${wave('w5','Ton imitation, à l\'endroit')}<button class="btn main big" id="pr5">▶ Écouter le résultat</button>
-    <div class="fld" style="margin-top:12px"><input id="gs" placeholder="J'entends…" value="${esc(S.guess)}" maxlength="80" autocomplete="off"></div>
-    ${S.shown?`<div class="reveal">${S.phrase?esc(S.phrase):'(phrase non écrite)'}</div>
-      <div class="row"><button class="btn" id="pl6">▶ Phrase originale</button><button class="btn" id="cmp">Comparer les deux</button></div>
-      <p class="lead" style="margin-bottom:8px">${esc(A())} juge : combien de points pour ${esc(B())} ?</p>
-      ${S.defi?`<p class="lead" style="margin:0 0 8px">Défi chrono réussi en ${S.listens} écoute${S.listens>1?'s':''} : +1 bonus si ce n'est pas raté.</p>`:''}
-      <div class="pts"><button class="btn yel" data-p="3">Parfait<small>+${3+(S.defi?1:0)}</small></button><button class="btn" data-p="1">Presque<small>+${1+(S.defi?1:0)}</small></button><button class="btn" data-p="0">Raté<small>0</small></button></div>`
-    :`<div class="row"><button class="btn yel big" id="show">Révéler la phrase de ${esc(A())}</button></div>`}`;
-  }
-  if(S.err)h+=`<div class="err">${esc(S.err)}${S.fileOk&&(S.step===0||S.step===2)?`<br><button class="btn" id="usefile">🎙 Utiliser l'enregistreur du téléphone</button>`:''}</div>`;
-  st.innerHTML=h;
-  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
-  const cv=id=>$(id);
-  requestAnimationFrame(()=>{[['w1',S.orig],['w2',S.origR],['w3',S.origR],['w4',S.imit],['w5',S.imitR]].forEach(([id,b])=>{if(b&&$(id))draw($(id),b,-1)})});
-  const ph=$('ph');if(ph)ph.oninput=()=>S.phrase=ph.value;
-  const gs=$('gs');if(gs)gs.oninput=()=>S.guess=gs.value;
-  st.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.r;st.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b))});
-  const gotOrig=b=>{S.err='';S.orig=b;S.origR=rev(b);render()};
-  const gotImit=b=>{S.err='';S.imit=b;S.imitR=rev(b);render()};
-  on('idea',()=>{S.phrase=IDEAS[Math.floor(Math.random()*IDEAS.length)];ph.value=S.phrase});
-  on('rec1',e=>record(e.currentTarget,gotOrig));
-  on('usefile',()=>{ac();useFile(S.step===0?gotOrig:gotImit)});
-  on('re1',()=>{S.orig=S.origR=null;render()});
-  on('pl1',()=>play(S.orig,false,cv('w1')));on('pr1',()=>play(S.origR,true,cv('w1')));
-  on('next1',()=>{S.step=1;S.err='';render()});
-  on('pr2',()=>playModel('w2'));on('next2',()=>{S.step=2;render()});
-  on('pr3',()=>playModel('w3'));
-  on('rec4',e=>record(e.currentTarget,gotImit));
-  on('pl4',()=>play(S.imit,false,cv('w4')));on('re4',()=>{S.imit=S.imitR=null;render()});
-  on('next3',()=>{S.step=3;S.err='';render()});
-  on('pr5',()=>play(S.imitR,true,cv('w5')));
-  on('show',()=>{S.shown=true;render()});
-  on('pl6',()=>play(S.orig,false,cv('w5')));
-  on('cmp',()=>{play(S.orig,false,null);const d=S.orig.duration;setTimeout(()=>{if(S.step===3)play(S.imitR,true,cv('w5'))},d*1000+500)});
-  st.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
-    let pts=+b.dataset.p;if(S.defi&&pts>0)pts+=1;
-    S.scores[1-S.turn]+=pts;S.turn=1-S.turn;
-    Object.assign(S,{step:0,phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',shown:false,rate:1,err:'',fileOk:false,listens:0});save();render();
-  });
+  fresh=shownView!==S.view+S.next;shownView=S.view+S.next;if(fresh)changed=Date.now();
+  const app=$('app'),s=SCREEN[S.view](),f=document.activeElement&&document.activeElement.id;
+  let h=s.h,p=s.p;
+  if(s.rec&&mode==='prep')p="Autorise le micro si l'appareil te le demande.";
+  if(mode==='rec'){h='Parle maintenant';p='Appuie sur Arrêter quand tu as fini.'}
+  const err=S.err?`<div class="err" role="alert">${esc(S.err)}${S.fileOk?`<br><button class="plain" id="usefile" data-act="file">Utiliser l'enregistreur de l'appareil</button>`:''}</div>`:'';
+  app.dataset.who=s.who;app.dataset.mode=mode;app.dataset.view=S.view;app.dataset.dir=playing?SOUND[playing]().dir:1;
+  app.innerHTML=`<section class="side">${S.view==='home'?'':`<div class="bar">${chip(0,s.who===0||s.who==='both')}${chip(1,s.who===1||s.who==='both')}<button class="menu" id="menu" data-act="menu" aria-label="Menu">${ico('menu')}</button></div>`}
+    <div class="msg"><h1 id="h" tabindex="-1">${h}</h1><p>${p}</p></div>${s.side}</section><section class="deck">${err}${s.rec?recDeck(s):s.deck}</section>`;
+  const c={0:'#2747cc',1:'#0a7350',both:'#2747cc',home:'#d6331d'}[s.who];document.querySelector('meta[name=theme-color]').content=c;
+  if(fresh){$('h').focus({preventScroll:true});scrollTo(0,0)}else if(f&&$(f)&&!/^(ph|gs)$/.test(f))$(f).focus({preventScroll:true});
+  const say=$('h').textContent+'. '+$('h').nextElementSibling.textContent;if($('live').textContent!==say)$('live').textContent=say;
+  if(mode!=='play'&&mode!=='rec')requestAnimationFrame(rest);
 }
-['n0','n1'].forEach((id,i)=>$(id).addEventListener('input',e=>{S.names[i]=e.target.value.trim()||`Joueur ${i+1}`;save()}));
-['n0','n1'].forEach(id=>$(id).addEventListener('change',()=>render()));
-$('reset').onclick=()=>{S.scores=[0,0];save();render()};
-// Défi chrono : modifiable seulement avant l'écoute du modèle
-const syncDefi=()=>{$('defi').checked=S.defi;$('defi').disabled=S.step>1;$('defiBox').classList.toggle('on',S.defi)};
-$('defi').onchange=e=>{S.defi=e.target.checked;save();render()};
 
-// Installation sur l'écran d'accueil
+const show=v=>{halt();S.err='';S.view=v;render()};
+const ACT={
+  start:()=>{show('say')},
+  resume:()=>{const v=S.back;S.back=null;show(v)},
+  menu:()=>{abandon();S.back=S.view;show('home')},
+  swap:()=>{S.turn=1-S.turn;save();render()},
+  zero:b=>{if(b.dataset.sure){S.scores=[0,0];save();render()}else{b.dataset.sure=1;b.textContent='Toucher encore pour confirmer'}},
+  idea:()=>{let n;do n=IDEAS[Math.floor(Math.random()*IDEAS.length)];while(n===S.phrase);S.phrase=$('ph').value=n},
+  rec:record,
+  recstop:()=>{if(rec&&rec.state!=='inactive')rec.stop()},
+  file:useFile,
+  play:b=>{const n=b.dataset.s;if(n==='model'){if(outOf())return;S.listens++}justShown=false;play(n)},
+  halt:()=>{const n=playing;halt();heard(n);render()},
+  rate:b=>{S.rate=+b.dataset.r;if(playing==='model'&&src)src.playbackRate.value=S.rate;render()},
+  pass:()=>{S.next='imit';show('pass')},
+  ready:()=>show(S.next),
+  reveal:()=>show('reveal'),
+  // La révélation enchaîne la vraie phrase puis l'imitation, pour comparer tout de suite.
+  show:()=>{S.shown=justShown=true;changed=Date.now();play('orig',()=>play('result'));justShown=false},
+  score:b=>{const pts=+b.dataset.v,i=1-S.turn;S.scores[i]+=pts;S.turn=i;halt();Object.assign(S,ROUND(),{last:{i,pts},next:'say'});save();show('pass')},
+  install:async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;render()},
+  noinstall:()=>{try{localStorage.setItem('rembobine-install','non')}catch(e){}hidden=true;render()}
+};
+$('app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  // Un double appui ne doit pas valider l'écran suivant ni couper le son qui démarre.
+  if(Date.now()-changed<400)return;
+  ACT[b.dataset.act](b);
+});
+$('app').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.bind)S[t.dataset.bind]=t.value.replace(/\s*\n\s*/g,' ');
+  if(t.dataset.name){const i=+t.dataset.name;S.names[i]=t.value.trim()||`Joueur ${i+1}`;save();document.querySelectorAll(`[data-n="${i}"]`).forEach(x=>x.textContent=S.names[i])}});
+$('app').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();e.target.blur()}});
+$('app').addEventListener('change',e=>{if(e.target.id==='defi'){S.defi=e.target.checked;save()}});
+
+// ---------- Installation sur l'écran d'accueil ----------
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let deferred=null;const inst=$('install');
-const hideInst=()=>{inst.classList.remove('on');try{localStorage.setItem('rembobine-install','non')}catch(e){}};
-const dismissed=()=>{try{return localStorage.getItem('rembobine-install')==='non'}catch(e){return false}};
-$('installNo').onclick=hideInst;
-if(!standalone&&!dismissed()){
-  if(IOS){$('installTxt').innerHTML="Pour jouer en plein écran : touche <b>Partager</b> <span aria-hidden=\"true\">⎋</span> puis <b>« Sur l'écran d'accueil »</b>.";inst.classList.add('on')}
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installTxt').textContent="Installe Rembobine sur ton écran d'accueil pour jouer en plein écran, même hors ligne.";$('installBtn').hidden=false;inst.classList.add('on')});
-}
-$('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;inst.classList.remove('on')};
-window.addEventListener('appinstalled',()=>inst.classList.remove('on'));
+let deferred=null,hidden=standalone;try{if(localStorage.getItem('rembobine-install')==='non')hidden=true}catch(e){}
+const install=()=>hidden||!(IOS||deferred)?'':`<div class="inst"><p>${deferred?"Installe Rembobine sur ton écran d'accueil pour jouer en plein écran, même hors ligne.":"Pour jouer en plein écran : touche <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>."}</p>${deferred?'<button class="plain" id="inst" data-act="install">Installer</button>':''}<button class="plain" id="noinst" data-act="noinstall">Masquer</button></div>`;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(S.view==='home'&&!/^INPUT$/.test(document.activeElement.tagName))render()});
+window.addEventListener('appinstalled',()=>{hidden=true;if(S.view==='home')render()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.addEventListener('resize',()=>{if(src)return;[['w1',S.orig],['w2',S.origR],['w3',S.origR],['w4',S.imit],['w5',S.imitR]].forEach(([id,b])=>{if(b&&$(id))draw($(id),b,-1)})});
+window.addEventListener('resize',()=>{if(mode!=='play'&&mode!=='rec')rest()});
 render();
 }
 </script>
