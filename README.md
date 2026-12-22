@@ -2,6 +2,7 @@
 
 Jeu de soirée à deux : l'un enregistre une phrase, l'autre l'écoute **à l'envers**, l'imite, puis découvre son imitation remise à l'endroit. Score 3 / 1 / 0, rôles inversés à chaque manche.
 
+- Une couleur par joueur (bleu, vert) en haut de l'écran, et une couleur par action en bas : jaune pour écouter, rouge pour enregistrer. Un écran « Passe le téléphone à… » sépare les deux joueurs.
 - Enregistrement micro direct dans le navigateur (MediaRecorder) : MP4/AAC sur iPhone/iPad, WebM/Opus sur Android.
 - Inversion et ralenti faits avec Web Audio, rien n'est envoyé sur Internet.
 - Mode « Défi chrono » : 3 écoutes max du modèle, +1 point bonus si la manche est réussie.
