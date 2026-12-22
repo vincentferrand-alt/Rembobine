@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rembobine</title>
-<meta name="description" content="Jeu de voix inversée à deux joueurs : l'un enregistre une phrase, l'autre l'écoute à l'envers, l'imite, puis découvre son imitation remise à l'endroit.">
+<meta name="description" content="Jeu de voix inversée, à deux ou en groupe jusqu'à six : l'un enregistre une phrase, un autre l'écoute à l'envers, l'imite, puis découvre son imitation remise à l'endroit.">
 <meta name="theme-color" content="#e3412b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,10 +18,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* Règle du jeu visuelle :
-   en haut, la couleur dit À QUI c'est le tour (bleu = joueur 1, vert = joueur 2, les deux = ensemble) ;
+   en haut, la couleur dit À QUI c'est le tour (une couleur par joueur, toutes les couleurs = ensemble) ;
    en bas, la couleur dit QUOI FAIRE (jaune = écouter, rouge = enregistrer).
    La cassette est le support du secret : la phrase s'écrit sur son étiquette et s'y révèle. */
-:root{color-scheme:light dark;--p0:#2747cc;--p1:#0a7350;--red:#d6331d;--yel:#ffd23f;--black:#1a1210;
+:root{color-scheme:light dark;--p0:#2747cc;--p1:#0a7350;--p2:#7430b8;--p3:#b01a72;--p4:#8a4b08;--p5:#51596b;--red:#d6331d;--yel:#ffd23f;--black:#1a1210;
  --bg:light-dark(#fbf7f2,#1c1412);--ink:light-dark(#1a1210,#f6ece6);--mute:light-dark(#66554f,#bfaea5);--card:light-dark(#fff,#2b1f1c);--line:light-dark(#e2d5cb,#4a3832)}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fbf7f2;--ink:#1a1210;--mute:#66554f;--card:#fff;--line:#e2d5cb}
  @media (prefers-color-scheme:dark){:root{--bg:#1c1412;--ink:#f6ece6;--mute:#bfaea5;--card:#2b1f1c;--line:#4a3832}}}
@@ -39,9 +39,10 @@ svg{display:block}
 
 .app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .side{flex:1 1 auto;color:#fff;background:var(--who);padding:calc(10px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 22px max(18px,env(safe-area-inset-left));display:flex;flex-direction:column}
-.app[data-who="0"]{--who:var(--p0)}.app[data-who="1"]{--who:var(--p1)}
+.app[data-who="0"]{--who:var(--p0)}.app[data-who="1"]{--who:var(--p1)}.app[data-who="2"]{--who:var(--p2)}
+.app[data-who="3"]{--who:var(--p3)}.app[data-who="4"]{--who:var(--p4)}.app[data-who="5"]{--who:var(--p5)}
 .app[data-who="home"]{--who:var(--red)}
-.app[data-who="both"] .side{background:linear-gradient(100deg,var(--p0) 50%,var(--p1) 50.2%)}
+.app[data-who="both"] .side{background:var(--mix)}
 .side>*,.deck>*{width:100%;max-width:560px;margin-inline:auto}
 .deck{flex:0 0 auto;background:var(--bg);padding:16px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px}
 
@@ -51,6 +52,12 @@ svg{display:block}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip b{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
 .chip.on{background:#fff;color:var(--c);font-weight:800}
+/* Mode Fête : le joueur en cours garde son prénom, les autres seulement leur couleur et leur score */
+.bar.many{gap:5px}
+.bar.many .chip{position:relative;flex:0 0 28px;justify-content:center;padding:0;border-radius:9px;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.bar.many .chip b{font-size:16px}
+.bar.many .chip.on{flex:1 1 0;background:#fff;box-shadow:none}
+.bar.many .chip.on:not(.all){justify-content:space-between;padding:0 10px}
 .menu{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.28);color:#fff;display:grid;place-items:center}
 .menu svg{width:22px;height:22px}
 .msg p{margin-top:8px;font-size:17px;max-width:38ch}
@@ -80,6 +87,16 @@ svg{display:block}
 .wipe{animation:wi .7s ease-out both}
 @keyframes wi{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
 
+/* Classement du mode Fête */
+.rank{width:min(100%,480px);margin:auto}
+.rank p{font-weight:700;margin-bottom:8px}
+.rank ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rank li{display:flex;align-items:center;gap:10px;min-height:42px;padding-right:14px;border-radius:10px;overflow:hidden;background:#fffdf8;color:var(--black);font-weight:700;font-size:18px}
+.rank i{flex:none;align-self:stretch;width:40px;margin:4px 0 4px 4px;border-radius:7px;display:grid;place-items:center;background:var(--c);color:#fff;font-style:normal;font-weight:800}
+.rank span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank em{flex:none;font-style:normal;font-size:15px;padding:2px 8px;border-radius:8px;background:var(--yel)}
+.rank b{flex:none;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+
 /* Les touches */
 .keys{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .key{min-height:104px;border:0;border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font-weight:800;font-size:19px;line-height:1.15;box-shadow:inset 0 -6px 0 rgba(0,0,0,.16)}
@@ -98,6 +115,7 @@ svg{display:block}
 .app[data-mode=rec] .deck{background:var(--red);color:#fff}
 .go{min-height:60px;border:0;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:800;font-size:19px;line-height:1.2;padding:10px 16px}
 .go[data-p="0"]{background:var(--p0);color:#fff}.go[data-p="1"]{background:var(--p1);color:#fff}
+.go[data-p="2"]{background:var(--p2);color:#fff}.go[data-p="3"]{background:var(--p3);color:#fff}.go[data-p="4"]{background:var(--p4);color:#fff}.go[data-p="5"]{background:var(--p5);color:#fff}
 .go.tall{min-height:104px;font-size:25px}
 .go small{display:block;font-weight:500;font-size:16px;margin-top:2px}
 .hint{color:var(--mute);font-size:15px;text-align:center}
@@ -122,6 +140,7 @@ svg{display:block}
 .pl svg{flex:none;width:20px;height:20px}
 .pl b{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
 .duo{display:grid;gap:8px}
+.duo.many{grid-template-columns:1fr 1fr}.duo.many .pl{padding:0 12px;gap:8px}.duo.many .pl svg{display:none}.duo.many input{font-size:17px;min-height:46px}.duo.many b{font-size:18px}
 .how{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .how li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;font-size:17px;line-height:1.3}
 .how i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}.how svg{width:24px;height:24px}
@@ -135,6 +154,7 @@ svg{display:block}
 
 @media (max-height:640px){.bar{margin-bottom:10px}.msg p{font-size:16px;margin-top:4px}.mid{padding-top:10px}.side{padding-bottom:14px}.deck{gap:10px;padding-top:12px}
  .txt{min-height:44px}.txt.name{min-height:64px;font-size:36px}.tape{height:44px}.win{grid-template-columns:40px 1fr 40px;padding-bottom:8px}.reel{width:40px;height:40px}.cas{padding:8px}.foot{display:none}.tag{min-height:36px}.tag button{min-height:32px}
+ .rank ol{gap:4px}.rank li{min-height:32px;font-size:16px}.rank p{margin-bottom:4px}
  h1{font-size:25px}.how{gap:6px}.how li{font-size:15px;grid-template-columns:36px 1fr}.how i{width:36px;height:36px}.pl input{min-height:44px}.redo{min-height:44px}
  .key{min-height:78px}.key svg{width:28px;height:28px}.solo .key{min-height:104px;font-size:23px}.solo .key svg{width:36px;height:36px}.go{min-height:50px}.go.tall{min-height:76px}}
 /* iPad en paysage, Galaxy Fold ouvert : joueur à gauche, touches à droite */
@@ -144,7 +164,7 @@ svg{display:block}
  h1{font-size:clamp(26px,3.8vw,44px)}
  .deck>*{max-width:440px}
 }
-@media (min-width:640px) and (min-height:900px){.side>*,.deck>*{max-width:640px}.cas{width:min(100%,600px)}.txt{font-size:34px;line-height:42px;min-height:98px;background-image:repeating-linear-gradient(transparent 0 41px,#d9dfec 41px 42px)}.txt textarea{height:84px}.txt.name{font-size:64px;min-height:130px;background:none}.tag{min-height:50px;font-size:18px}.tag button{min-height:42px;font-size:17px}.win{grid-template-columns:76px 1fr 76px}.reel{width:76px;height:76px}.tape{height:88px}h1{font-size:46px}.msg p{font-size:20px}.key{min-height:128px;font-size:22px}.key small{font-size:16px}.solo .key{min-height:168px;font-size:29px}.go{min-height:72px;font-size:22px}.go.tall{min-height:132px;font-size:29px}.how li{font-size:19px}}
+@media (min-width:640px) and (min-height:900px){.side>*,.deck>*{max-width:640px}.cas{width:min(100%,600px)}.txt{font-size:34px;line-height:42px;min-height:98px;background-image:repeating-linear-gradient(transparent 0 41px,#d9dfec 41px 42px)}.txt textarea{height:84px}.txt.name{font-size:64px;min-height:130px;background:none}.tag{min-height:50px;font-size:18px}.tag button{min-height:42px;font-size:17px}.win{grid-template-columns:76px 1fr 76px}.reel{width:76px;height:76px}.tape{height:88px}h1{font-size:46px}.rank{width:min(100%,600px)}.rank li{min-height:60px;font-size:24px}.rank i{width:54px}.rank b{font-size:26px}.rank em{font-size:19px}.rank p{font-size:20px}.msg p{font-size:20px}.key{min-height:128px;font-size:22px}.key small{font-size:16px}.solo .key{min-height:168px;font-size:29px}.go{min-height:72px;font-size:22px}.go.tall{min-height:132px;font-size:29px}.how li{font-size:19px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -160,9 +180,22 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const IDEAS=["Les chaussettes de l'archiduchesse","Il pleut des cordes ce soir","Mon chat parle couramment anglais","Passe-moi le sel s'il te plaît","Joyeux anniversaire mamie","Un croissant au beurre bien chaud","Je suis le roi du monde","Abracadabra, disparais !","La tortue a gagné la course","On va à la plage demain","Le dragon mange des spaghettis","Range ta chambre tout de suite","Trois petits chats dans un panier","Bonjour, je m'appelle Robert","J'ai perdu mes clés encore une fois","Le pingouin fait du ski"];
 // view : home → say → pass → imit → reveal → pass → say…   mode : idle, prep, rec, work, play
 const ROUND=()=>({phrase:'',orig:null,origR:null,imit:null,imitR:null,guess:'',heard:false,heardR:false,shown:false,rate:1,err:'',fileOk:false,listens:0});
-const S={names:['Joueur 1','Joueur 2'],scores:[0,0],turn:0,defi:false,view:'home',back:null,next:'say',last:null,...ROUND()};
-try{const d=JSON.parse(localStorage.getItem('rembobine')||'{}');if(d.names)S.names=d.names;if(d.scores)S.scores=d.scores;if(d.turn!=null)S.turn=d.turn;if(d.defi)S.defi=true}catch(e){}
-const save=()=>{try{localStorage.setItem('rembobine',JSON.stringify({names:S.names,scores:S.scores,turn:S.turn,defi:S.defi}))}catch(e){}};
+const MAXP=6,DEF=n=>Array.from({length:n},(_,i)=>`Joueur ${i+1}`);
+// Deux parties séparées, à deux et Fête (3 à 6 joueurs) : chacune garde ses prénoms et ses scores.
+// S.names, S.scores, S.turn et S.count (manches jouées) sont ceux de la partie en cours.
+const GAMES={duo:{names:DEF(2),scores:[0,0],turn:0,count:0},fete:{names:DEF(MAXP),scores:Array(MAXP).fill(0),turn:0,count:0}};
+const S={...GAMES.duo,fete:false,n:4,defi:false,view:'home',back:null,next:'say',last:null,...ROUND()};
+const num=v=>Number.isFinite(v)?v:0;
+const load=(g,d)=>{if(!d)return;const k=g.names.length;
+  if(Array.isArray(d.names))g.names=g.names.map((x,i)=>d.names[i]||x);
+  if(Array.isArray(d.scores))g.scores=g.scores.map((x,i)=>num(d.scores[i]));
+  g.turn=num(d.turn)%k;g.count=num(d.count)};
+const players=()=>S.fete?S.n:2,after=i=>(i+1)%players();
+const park=()=>{const g=GAMES[S.fete?'fete':'duo'];g.turn=S.turn;g.count=S.count};
+function use(fete){park();S.fete=fete;Object.assign(S,GAMES[fete?'fete':'duo']);S.turn%=players()}
+try{const d=JSON.parse(localStorage.getItem('rembobine')||'{}');load(GAMES.duo,d);load(GAMES.fete,d.fete);if(d.defi)S.defi=true;
+  if(d.fete&&d.fete.n>=3&&d.fete.n<=MAXP)S.n=d.fete.n;Object.assign(S,GAMES.duo);if(d.fete&&d.fete.on)use(true)}catch(e){}
+const save=()=>{park();try{localStorage.setItem('rembobine',JSON.stringify({...GAMES.duo,defi:S.defi,fete:{...GAMES.fete,n:S.n,on:S.fete}}))}catch(e){}};
 
 // Tous les navigateurs iOS (Safari, Chrome, Firefox) utilisent WebKit.
 const UA=navigator.userAgent;
@@ -340,7 +373,7 @@ const I={
 const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const REEL='<svg class="reel" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#2a1d1a"/><circle cx="26" cy="26" r="17" fill="#fffdf8"/><circle cx="26" cy="26" r="7" fill="#2a1d1a"/><path d="M26 9v8M26 35v8M9 26h8M35 26h8" stroke="#2a1d1a" stroke-width="5"/></svg>';
 const MAXL=3,left=()=>MAXL-S.listens,outOf=()=>S.defi&&left()<=0;
-const A=()=>S.names[S.turn],B=()=>S.names[1-S.turn];
+const A=()=>S.names[S.turn],B=()=>S.names[after(S.turn)];
 const de=n=>/^[aeiouàâäéèêëîïôöùûü]/i.test(n)?`d'${n}`:`de ${n}`;
 const pt=n=>`${n} point${n>1?'s':''}`;
 
@@ -352,6 +385,10 @@ const recKey=sub=>`<button class="key record" id="k-rec" data-act="rec">${ico('m
 const redo=()=>`<button class="redo" id="k-rec" data-act="rec">${ico('mic')}Recommencer</button>`;
 const keys=(...k)=>`<div class="keys${k.length===1?' solo':''}">${k.join('')}</div>`;
 const go=(act,label,p,tall)=>`<button class="go${tall?' tall':''}" id="go" data-act="${act}"${p==null?'':` data-p="${p}"`}>${label}</button>`;
+const choice=(label,act,cur,list)=>`<div class="seg" role="group" aria-label="${label}"><span>${label}</span>${list.map(([v,l])=>`<button data-act="${act}" data-v="${v}" id="${act}${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+// Les ex æquo partagent le même rang.
+const ranking=()=>{const L=S.last,ids=S.scores.slice(0,players()).map((_,i)=>i).sort((a,b)=>S.scores[b]-S.scores[a]||a-b);
+  return `<div class="mid"><div class="rank"><p id="rk">Classement après ${S.count} manche${S.count>1?'s':''}</p><ol aria-labelledby="rk">${ids.map(i=>`<li style="--c:var(--p${i})"><i>${1+ids.filter(j=>S.scores[j]>S.scores[i]).length}</i><span>${esc(S.names[i])}</span>${L&&L.i===i&&L.pts?`<em>+${L.pts}</em>`:''}<b>${S.scores[i]}</b></li>`).join('')}</ol></div></div>`};
 const speeds=()=>`<div class="seg" role="group" aria-label="Vitesse d'écoute"><span>Vitesse</span>${[[1,'Normale'],[.8,'Lente'],[.6,'Très lente']].map(([v,l])=>`<button data-act="rate" data-r="${v}" id="r${v}" aria-pressed="${S.rate===v}">${l}</button>`).join('')}</div>`;
 
 let fresh=false,shownView='';
@@ -359,12 +396,13 @@ const SCREEN={
   home(){
     const mid=!!S.back,locked=mid&&(S.back==='reveal'||S.back==='imit');
     const pl=i=>`<label class="pl" style="--c:var(--p${i})">${ico('pencil')}<input data-name="${i}" value="${esc(S.names[i]===`Joueur ${i+1}`?'':S.names[i])}" placeholder="Joueur ${i+1}" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Prénom du joueur ${i+1}"><b aria-label="${pt(S.scores[i])}">${S.scores[i]}</b></label>`;
-    return{who:'home',h:'Rembobine',p:"Le jeu des phrases à l'envers, à deux.",
-      side:`<div class="mid"><ol class="how"><li><i class="r">${ico('mic')}</i><span>Un joueur enregistre une phrase en secret.</span></li><li><i class="y">${ico('ear')}</i><span>L'autre l'écoute à l'envers et imite ce qu'il entend.</span></li><li><i class="k">${ico('swap')}</i><span>On remet l'imitation à l'endroit et on compare avec la vraie phrase.</span></li></ol></div>`,
-      deck:`<div class="duo">${pl(0)}${pl(1)}</div>
+    return{who:'home',h:'Rembobine',p:"Le jeu des phrases à l'envers, à deux ou en groupe.",
+      side:`<div class="mid"><ol class="how"><li><i class="r">${ico('mic')}</i><span>Un joueur enregistre une phrase en secret.</span></li><li><i class="y">${ico('ear')}</i><span>${S.fete?'Le joueur suivant':"L'autre"} l'écoute à l'envers et imite ce qu'il entend.</span></li><li><i class="k">${ico('swap')}</i><span>On remet l'imitation à l'endroit et on compare avec la vraie phrase.</span></li></ol></div>`,
+      deck:`${mid?'':choice('Mode','mode',S.fete?1:0,[[0,'À deux'],[1,'Fête']])}${S.fete&&!mid?choice('Joueurs','count',S.n,[3,4,5,6].map(v=>[v,v])):''}
+      <div class="duo${S.fete?' many':''}">${Array.from({length:players()},(_,i)=>pl(i)).join('')}</div>
       <label class="tog"><input type="checkbox" id="defi"${S.defi?' checked':''}${locked?' disabled':''}><span>Défi chrono<small>${locked?'Modifiable à la prochaine manche.':'3 écoutes en tout, 1 point de bonus si c\'est réussi.'}</small></span></label>
-      ${mid?go('resume','Reprendre la partie',null,true):go('start',`Jouer<small><span data-n="${S.turn}">${esc(A())}</span> commence</small>`,S.turn,true)}
-      <div class="two"${mid?' style="grid-template-columns:1fr"':''}>${mid?'':`<button class="plain" id="swap" data-act="swap">Faire commencer <span data-n="${1-S.turn}">${esc(B())}</span></button>`}<button class="plain" id="zero" data-act="zero">Remettre les scores à zéro</button></div>
+      ${mid?go('resume','Reprendre la partie',null,true):go('start',`Jouer<small><span data-n="${S.turn}">${esc(A())}</span> commence</small>`,S.turn,!S.fete)}
+      <div class="two">${mid?'<button class="plain" id="quit" data-act="quit">Changer de mode ou de joueurs</button>':`<button class="plain" id="swap" data-act="swap">Faire commencer <span data-n="${after(S.turn)}">${esc(B())}</span></button>`}<button class="plain" id="zero" data-act="zero">Remettre les scores à zéro</button></div>
       ${install()}`};
   },
   say(){
@@ -373,20 +411,20 @@ const SCREEN={
       :`<textarea id="ph" data-bind="phrase" rows="2" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Ta phrase secrète" placeholder="Écris ta phrase ici">${esc(S.phrase)}</textarea>`;
     const side=cassette(S.turn,'Ta phrase secrète',label,{btn:mode==='idle'&&!has?`<button id="idea" data-act="idea">Une idée ?</button>`:''});
     if(has)return{who:S.turn,h:"C'est enregistré",p:'Écoute si on entend bien toute la phrase.',side,
-      deck:keys(listen('mine',"à l'endroit"),listen('mineR',"à l'envers"))+redo()+go('pass',`Passer ${DEV} à ${esc(B())}`,1-S.turn)};
-    return{who:S.turn,h:`${esc(A())}, enregistre une phrase`,p:`${esc(B())} ne doit rien entendre : éloigne-toi un peu !`,side,rec:'ma phrase'};
+      deck:keys(listen('mine',"à l'endroit"),listen('mineR',"à l'envers"))+redo()+go('pass',`Passer ${DEV} à ${esc(B())}`,after(S.turn))};
+    return{who:S.turn,h:`${esc(A())}, enregistre une phrase`,p:`${S.fete?'Personne':esc(B())} ne doit ${S.fete?"t'entendre":'rien entendre'} : éloigne-toi un peu !`,side,rec:'ma phrase'};
   },
   pass(){
-    const to=S.next==='imit'?1-S.turn:S.turn,n=esc(S.names[to]),o=esc(S.names[1-to]),L=S.last;
+    const to=S.next==='imit'?after(S.turn):S.turn,n=esc(S.names[to]),o=esc(S.next==='imit'?A():B()),L=S.last;
     if(S.next==='imit')return{who:to,h:`Passe ${DEV} à ${n}`,p:`${o}, garde ta phrase pour toi !`,
       side:cassette(to,'Au tour de',n,{name:true,flip:true}),
       deck:`<p class="hint">${n} va écouter la phrase à l'envers, puis l'imiter.</p>`+go('ready',`C'est moi, ${n}`,to,true)};
     return{who:to,h:L.pts?`${pt(L.pts)} pour ${esc(S.names[L.i])} !`:`Raté, pas de point pour ${esc(S.names[L.i])}`,p:`Passe maintenant ${DEV} à ${n}.`,
-      side:cassette(to,'Au tour de',n,{name:true,flip:true}),
-      deck:`<p class="hint">${n} va enregistrer une phrase. ${o} ne doit pas l'entendre.</p>`+go('ready',`C'est moi, ${n}`,to,true)};
+      side:S.fete?ranking():cassette(to,'Au tour de',n,{name:true,flip:true}),
+      deck:`<p class="hint">${n} va enregistrer une phrase${S.fete?` pour ${o}. Personne`:`. ${o}`} ne doit ${S.fete?'':'pas '}l'entendre.</p>`+go('ready',`C'est moi, ${n}`,to,true)};
   },
   imit(){
-    const who=1-S.turn,lab=`Phrase secrète ${de(esc(A()))}`,cnt=S.defi?(outOf()?"plus d'écoute":`encore ${left()} écoute${left()>1?'s':''}`):'';
+    const who=after(S.turn),lab=`Phrase secrète ${de(esc(A()))}`,cnt=S.defi?(outOf()?"plus d'écoute":`encore ${left()} écoute${left()>1?'s':''}`):'';
     const model=()=>listen('model',cnt&&playing!=='model'?cnt:`la phrase à l'envers`,{off:outOf()});
     const hid='? ? ?';
     if(S.imit&&(mode==='idle'||mode==='play'))return{who,h:'Imitation enregistrée',p:"Compare les deux, ou découvre le résultat.",side:cassette(S.turn,lab,hid),
@@ -416,7 +454,11 @@ function recDeck(s){
   if(mode==='work')return keys(`<button class="key record" id="k-rec" disabled>${ico('mic')}Un instant…<small>je rembobine</small></button>`);
   return (s.before||'')+keys(...(s.with?[s.with]:[]),recKey(s.rec));
 }
-const chip=(i,on)=>`<div class="chip${on?' on':''}" style="--c:var(--p${i})"${on?' aria-current="true"':''}><span>${esc(S.names[i])}</span><b>${S.scores[i]}</b></div>`;
+const chip=(i,who)=>{const all=who==='both',on=all||who===i,name=S.fete&&(all||!on);
+  return `<div class="chip${on?' on':''}${all?' all':''}" style="--c:var(--p${i})"${on?' aria-current="true"':''}><span${name?' class="sr"':''}>${esc(S.names[i])}</span><b>${S.scores[i]}</b></div>`};
+const COLORS=['#2747cc','#0a7350','#7430b8','#b01a72','#8a4b08','#51596b'];
+// Écrans communs : une bande par joueur.
+const stripes=()=>{const n=players();return `linear-gradient(100deg,${Array.from({length:n},(_,i)=>`var(--p${i}) ${i?i*100/n+.2:0}% ${(i+1)*100/n}%`).join(',')})`};
 
 function render(){
   fresh=shownView!==S.view+S.next;shownView=S.view+S.next;if(fresh)changed=Date.now();
@@ -425,22 +467,30 @@ function render(){
   if(s.rec&&mode==='prep')p="Autorise le micro si l'appareil te le demande.";
   if(mode==='rec'){h='Parle maintenant';p="Quand tu as fini, ne dis plus rien : ça s'arrête tout seul."}
   const err=S.err?`<div class="err" role="alert">${esc(S.err)}${S.fileOk?`<br><button class="plain" id="usefile" data-act="file">Utiliser l'enregistreur de l'appareil</button>`:''}</div>`:'';
-  app.dataset.who=s.who;app.dataset.mode=mode;app.dataset.view=S.view;app.dataset.dir=playing?SOUND[playing]().dir:1;
-  app.innerHTML=`<section class="side">${S.view==='home'?'':`<div class="bar">${chip(0,s.who===0||s.who==='both')}${chip(1,s.who===1||s.who==='both')}<button class="menu" id="menu" data-act="menu" aria-label="Menu">${ico('menu')}</button></div>`}
+  app.dataset.who=s.who;app.style.setProperty('--mix',stripes());app.dataset.mode=mode;app.dataset.view=S.view;app.dataset.dir=playing?SOUND[playing]().dir:1;
+  app.innerHTML=`<section class="side">${S.view==='home'?'':`<div class="bar${S.fete?' many':''}">${Array.from({length:players()},(_,i)=>chip(i,s.who)).join('')}<button class="menu" id="menu" data-act="menu" aria-label="Menu">${ico('menu')}</button></div>`}
     <div class="msg"><h1 id="h" tabindex="-1">${h}</h1><p>${p}</p></div>${s.side}</section><section class="deck">${err}${s.rec?recDeck(s):s.deck}</section>`;
-  const c={0:'#2747cc',1:'#0a7350',both:'#2747cc',home:'#d6331d'}[s.who];document.querySelector('meta[name=theme-color]').content=c;
+  const c=s.who==='home'?'#d6331d':COLORS[s.who]||COLORS[0];document.querySelector('meta[name=theme-color]').content=c;
   if(fresh){$('h').focus({preventScroll:true});scrollTo(0,0)}else if(f&&$(f)&&!/^(ph|gs)$/.test(f))$(f).focus({preventScroll:true});
   const say=$('h').textContent+'. '+$('h').nextElementSibling.textContent;if($('live').textContent!==say)$('live').textContent=say;
   if(mode!=='play'&&mode!=='rec')requestAnimationFrame(rest);
 }
 
 const show=v=>{halt();S.err='';S.view=v;render()};
+const sure=(b,text)=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=text;return false};
 const ACT={
   start:()=>{show('say')},
   resume:()=>{const v=S.back;S.back=null;show(v)},
   menu:()=>{abandon();S.back=S.view;show('home')},
-  swap:()=>{S.turn=1-S.turn;save();render()},
-  zero:b=>{if(b.dataset.sure){S.scores=[0,0];save();render()}else{b.dataset.sure=1;b.textContent='Toucher encore pour confirmer'}},
+  swap:()=>{S.turn=after(S.turn);save();render()},
+  mode:b=>{const f=b.dataset.v==='1';if(f===S.fete)return;
+    // Les prénoms déjà saisis à deux servent aussi pour la Fête.
+    if(f)GAMES.duo.names.forEach((n,i)=>{if(GAMES.fete.names[i]===`Joueur ${i+1}`)GAMES.fete.names[i]=n});
+    use(f);S.last=null;save();render()},
+  count:b=>{S.n=+b.dataset.v;S.turn%=S.n;save();render()},
+  quit:b=>{if(!sure(b,'Toucher encore : la manche en cours sera perdue'))return;
+    Object.assign(S,ROUND(),{back:null,next:'say',last:null});render()},
+  zero:b=>{if(!sure(b,'Toucher encore pour confirmer'))return;S.scores.fill(0);S.count=0;save();render()},
   idea:()=>{let n;do n=IDEAS[Math.floor(Math.random()*IDEAS.length)];while(n===S.phrase);S.phrase=$('ph').value=n},
   rec:record,
   recstop:()=>{if(rec&&rec.state!=='inactive')rec.stop()},
@@ -453,7 +503,7 @@ const ACT={
   reveal:()=>show('reveal'),
   // La révélation enchaîne la vraie phrase puis l'imitation, pour comparer tout de suite.
   show:()=>{S.shown=justShown=true;changed=Date.now();play('orig',()=>play('result'));justShown=false},
-  score:b=>{const pts=+b.dataset.v,i=1-S.turn;S.scores[i]+=pts;S.turn=i;halt();Object.assign(S,ROUND(),{last:{i,pts},next:'say'});save();show('pass')},
+  score:b=>{const pts=+b.dataset.v,i=after(S.turn);S.scores[i]+=pts;S.turn=i;S.count++;halt();Object.assign(S,ROUND(),{last:{i,pts},next:'say'});save();show('pass')},
   install:async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;render()},
   noinstall:()=>{try{localStorage.setItem('rembobine-install','non')}catch(e){}hidden=true;render()}
 };

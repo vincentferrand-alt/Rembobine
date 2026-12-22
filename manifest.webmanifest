@@ -1,7 +1,7 @@
 {
   "name": "Rembobine",
   "short_name": "Rembobine",
-  "description": "Jeu de voix à l'envers pour deux joueurs.",
+  "description": "Jeu de voix à l'envers de 2 à 6 joueurs.",
   "lang": "fr",
   "id": "./",
   "start_url": "./",
